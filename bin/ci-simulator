@@ -51,27 +51,34 @@ for key, entries in json.loads(sh('xcrun', 'simctl', 'list', 'devices', '-j'))['
             simctl('delete', d['udid'])
             print(f'deleted {name} on {key}', file=sys.stderr)
 
-if not udid:
+def create():
     device = max(filter(plain, runtime['supportedDeviceTypes']), key=lambda t: ver(t['name']))
-    udid = sh('xcrun', 'simctl', 'create', name, device['identifier'], runtime['identifier']).strip()
+    made = sh('xcrun', 'simctl', 'create', name, device['identifier'], runtime['identifier']).strip()
     print(f"created {name} as {device['name']} on {runtime['name']}", file=sys.stderr)
+    return made
+
+
+udid = udid or create()
 
 
 def boots_in_time():
     simctl('boot', udid)
     try:
-        simctl('bootstatus', udid, timeout=BOOT_TIMEOUT_SECONDS)
-        return True
+        return simctl('bootstatus', udid, timeout=BOOT_TIMEOUT_SECONDS).returncode == 0
     except subprocess.TimeoutExpired:
         return False
 
 
 # `simctl bootstatus` can wait forever on a loaded machine, and the job then sits silent until its own timeout.
+# A device whose data went bad never boots however idle the machine is, and restarting it changes nothing
+# (flighttrack-ci, 2026-11-30): the second try is a new device.
 if not boots_in_time():
-    print(f'{name} did not boot in {BOOT_TIMEOUT_SECONDS}s; restarting it', file=sys.stderr)
+    print(f'{name} did not boot in {BOOT_TIMEOUT_SECONDS}s; making it again', file=sys.stderr)
     simctl('shutdown', udid)
+    simctl('delete', udid)
+    udid = create()
     if not boots_in_time():
-        sys.exit(f'{name} did not boot in {BOOT_TIMEOUT_SECONDS}s, twice; the machine is probably overloaded')
+        sys.exit(f'{name} did not boot in {BOOT_TIMEOUT_SECONDS}s, twice, the second time new; the machine is probably overloaded')
 
 for bundle in bundles:
     simctl('uninstall', udid, bundle)
