@@ -1,0 +1,66 @@
+#!/bin/bash
+# Fail a web page that ad blockers would hide parts of. Loads the page with the
+# generic hiding rules of the common blocker lists applied (lib/blockers.mjs
+# says which) and prints every element of ours they hide, with the rules that
+# hide it. Exits 1 when there are any. Our pages carry no ads, so anything
+# hidden is a control or a picture a visitor behind a blocker never sees.
+#
+# Usage: blocked-elements [options] URL
+#
+# Options:
+#   -s WIDTHxHEIGHT    Viewport (default: 1280x900)
+#   -w SECONDS         Wait after load (default: 1)
+#   -C 'name=value'    Cookie for the page's origin, repeatable (a session)
+#
+# Examples:
+#   blocked-elements https://continuo.fm/benkazez/tommy
+#   blocked-elements -s 390x844 http://localhost:3200/
+
+set -e
+
+TOOL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+WIDTH=1280; HEIGHT=900; WAIT=1; COOKIES=()
+
+while getopts "s:w:C:" opt; do
+  case $opt in
+    s) IFS='x' read -r WIDTH HEIGHT <<< "$OPTARG" ;;
+    w) WAIT="$OPTARG" ;;
+    C) COOKIES+=("$OPTARG") ;;
+    *) sed -n '2,17p' "$0" >&2; exit 2 ;;
+  esac
+done
+shift $((OPTIND - 1))
+URL="$1"
+[ -n "$URL" ] || { sed -n '2,17p' "$0" >&2; exit 2; }
+
+. "$TOOL_DIR/lib/chrome.sh"
+resolve_chrome || exit 1
+
+export BE_URL="$URL" BE_WIDTH="$WIDTH" BE_HEIGHT="$HEIGHT" BE_WAIT="$WAIT"
+export BE_CHROME="$CHROME_PATH" BE_HEADLESS="$CHROME_HEADLESS_MODE"
+export BE_COOKIES="$(printf '%s\n' "${COOKIES[@]}")"
+
+cd "$TOOL_DIR"
+node --input-type=module -e "
+import puppeteer from 'puppeteer';
+import { blockerSelectors, applyHidingRules, findBlocked } from './lib/blockers.mjs';
+const env = process.env;
+const selectors = await blockerSelectors();
+const browser = await puppeteer.launch({ headless: env.BE_HEADLESS === 'shell' ? 'shell' : true, executablePath: env.BE_CHROME });
+let failed = false;
+try {
+  const page = await browser.newPage();
+  await page.setViewport({ width: Number(env.BE_WIDTH), height: Number(env.BE_HEIGHT) });
+  const cookies = env.BE_COOKIES.split('\n').filter(Boolean).map(c => { const i = c.indexOf('='); return { name: c.slice(0, i), value: c.slice(i + 1), url: env.BE_URL }; });
+  if (cookies.length) await page.setCookie(...cookies);
+  await page.evaluateOnNewDocument(applyHidingRules, selectors);
+  await page.goto(env.BE_URL, { waitUntil: 'networkidle2', timeout: 30000 }).catch(() => {});
+  await new Promise(r => setTimeout(r, Number(env.BE_WAIT) * 1000));
+  const blocked = await page.evaluate(findBlocked, selectors);
+  for (const b of blocked) console.log(b.element + '  hidden by  ' + b.rules.slice(0, 3).join('  '));
+  if (blocked.length) { console.error(blocked.length + ' element' + (blocked.length === 1 ? '' : 's') + ' hidden by blocker lists on ' + env.BE_URL); failed = true; }
+} finally {
+  await browser.close();
+}
+process.exit(failed ? 1 : 0);
+"
