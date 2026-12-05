@@ -41,9 +41,9 @@ done
 xcodebuild build-for-testing -project "$project" -scheme "$scheme" -destination "generic/platform=iOS Simulator" \
   -derivedDataPath "$derived" -only-testing:"$test_id" -quiet
 
-display=primary
+display=()
 type="$device"
-[ "$device" = iPhone-Duo-open ] && { type=iPhone-Duo; display=primary-1; }
+[ "$device" = iPhone-Duo-open ] && { type=iPhone-Duo; display=(--display=primary-1); }
 sim="$(xcrun simctl create "sim-film $device" "com.apple.CoreSimulator.SimDeviceType.$type")"
 xcrun simctl boot "$sim"
 xcrun simctl bootstatus "$sim" >/dev/null
@@ -79,7 +79,7 @@ await() {
   done
 }
 await start
-xcrun simctl io "$sim" recordVideo --display="$display" --codec h264 --force "$work/film.mp4" 2>"$work/recorder.log" &
+xcrun simctl io "$sim" recordVideo ${display[@]+"${display[@]}"} --codec h264 --force "$work/film.mp4" 2>"$work/recorder.log" &
 recorder=$!
 until grep -q "Recording started" "$work/recorder.log"; do
   kill -0 "$recorder" 2>/dev/null || { cat "$work/recorder.log" >&2; echo "sim-film: the recording never started" >&2; exit 1; }
