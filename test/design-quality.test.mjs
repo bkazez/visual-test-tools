@@ -23,19 +23,19 @@ const BASE_CSS = `
   nav a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; color: rgba(242,237,228,0.72); text-decoration: none; }
   h1 { font-size: 42px; font-weight: 700; line-height: 1.1; }
   h2 { font-size: 24px; font-weight: 700; }
-  .box { background: #181614; border: 1px solid rgba(242,237,228,0.18); padding: 8px 12px; display: flex; gap: 16px; align-items: center; }
+  .box { background: #181614; border: 1px solid rgba(242,237,228,0.18); border-radius: 8px; padding: 8px 12px; display: flex; gap: 16px; align-items: center; }
   .box input { flex: 1; height: 48px; }
-  .box button { min-width: 48px; height: 48px; background: #e2cc94; color: #0c0b0a; font-weight: 700; padding: 0 18px; }
+  .box button { min-width: 48px; height: 48px; border-radius: 8px; background: #e2cc94; color: #0c0b0a; font-weight: 700; padding: 0 18px; }
 `;
 
 const GOLD_HTML = `<!doctype html><html><head><style>${BASE_CSS}
   main { padding-top: 88px; }
-  .left { grid-column: 1 / span 2; display: flex; flex-direction: column; gap: 24px; }
+  .left { grid-column: 1 / span 2; display: flex; flex-direction: column; gap: 28px; }
   .right { grid-column: 3; }
   .prompts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px; }
-  .prompts button { min-height: 44px; text-align: left; border-top: 1px solid rgba(242,237,228,0.18); color: rgba(242,237,228,0.72); }
+  .prompts button { min-height: 44px; text-align: left; color: rgba(242,237,228,0.72); }
   .card { display: flex; flex-direction: column; }
-  .card svg { width: 100%; height: 220px; display: block; border: 1px solid rgba(242,237,228,0.18); margin-bottom: 12px; }
+  .card svg { width: 100%; height: 220px; display: block; border-radius: 8px; border: 1px solid rgba(242,237,228,0.18); margin-bottom: 12px; }
   .card .t { font-weight: 700; }
   .card .s { color: rgba(242,237,228,0.72); margin-top: 2px; }
 </style></head><body>
@@ -49,7 +49,7 @@ const GOLD_HTML = `<!doctype html><html><head><style>${BASE_CSS}
       <h1>Drop in a rough audio or video and tell Continuo what you want to hear.</h1>
       <p style="color:rgba(242,237,228,0.72)">Align takes, clean up room tone, sync audio and video, and publish straight to continuo.fm.</p>
       <form class="box">
-        <button type="button" style="background:#0c0b0a;color:#f2ede4;border:1px solid rgba(242,237,228,0.18)">Upload</button>
+        <button type="button" style="background:#0c0b0a;color:#f2ede4">Upload</button>
         <input type="text" placeholder="Describe what you want to hear">
         <button type="submit">Send</button>
       </form>
@@ -175,6 +175,41 @@ const CONTROLS = [
     </style></head><body style="padding:40px">
       <h1>Main</h1><h2>Feed</h2><h2>Library</h2><h2>Explore</h2><h2>Stats</h2>
       <button class="tiny">A</button><button class="tiny">B</button><button class="tiny">C</button>
+    </body></html>`,
+  },
+  {
+    name: '11-accidental-double-rules',
+    targetDim: 'grid',
+    maxExpected: 70,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .outer { width: 700px; margin: 60px; padding: 14px; border: 1px solid rgba(242,237,228,0.2); border-radius: 8px; }
+      .inner-btn { padding: 10px 16px; min-height: 44px; border: 1px solid rgba(242,237,228,0.2); border-radius: 8px; }
+      .under-rule { width: 700px; margin: 16px 60px; border-top: 1px solid rgba(242,237,228,0.2); padding-top: 12px; }
+    </style></head><body>
+      <div class="outer"><button class="inner-btn">Upload audio</button></div>
+      <div class="under-rule">Prompt line with accidental second rule 16px below outer box</div>
+    </body></html>`,
+  },
+  {
+    name: '12-text-sliced-by-section-border',
+    targetDim: 'grid',
+    maxExpected: 78,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      section { height: 120px; border-bottom: 1px solid rgba(242,237,228,0.2); padding: 90px 56px 0; }
+      .btn { min-height: 44px; display: inline-flex; align-items: center; }
+    </style></head><body><section><button class="btn">Prompt text sliced right through by section border</button></section></body></html>`,
+  },
+  {
+    name: '13-harsh-square-controls',
+    targetDim: 'balance',
+    maxExpected: 75,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .sq-box { width: 640px; margin: 60px; padding: 16px; background: #181614; border: 1px solid rgba(242,237,228,0.2); border-radius: 0; display: flex; gap: 16px; }
+      .sq-btn { min-height: 44px; padding: 0 20px; background: #e2cc94; color: #0c0b0a; border-radius: 0; font-weight: 700; }
+      .sq-sub { min-height: 44px; padding: 0 20px; border: 1px solid rgba(242,237,228,0.2); border-radius: 0; }
+    </style></head><body>
+      <form class="sq-box"><button type="button" class="sq-sub">Upload</button><input style="flex:1;height:44px" placeholder="Ask"><button type="submit" class="sq-btn">Send</button></form>
+      <svg style="margin:0 60px" width="320" height="180"><rect width="320" height="180" fill="#181614"/></svg>
     </body></html>`,
   },
 ];

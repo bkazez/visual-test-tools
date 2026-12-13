@@ -84,7 +84,7 @@ try {
     const d = res.dimensions, m = res.metrics, o = res.offenders;
     console.log(\`Design quality: \${res.score}/100 (\${res.scope}, \${res.viewport})\`);
     console.log(\`  Calm:       \${String(d.calm).padStart(3)}/100   \${m.whitespacePct}% whitespace · \${m.visibleElements} els · \${m.interactiveCount} controls · \${m.wordCount} words\`);
-    console.log(\`  Grid:       \${String(d.grid).padStart(3)}/100   \${m.bestGrid} \${m.gridSnapPct}% snapped · \${m.xAlignPoints} X edges · \${m.yAlignPoints} Y edges\`);
+    console.log(\`  Grid:       \${String(d.grid).padStart(3)}/100   \${m.bestGrid} \${m.gridSnapPct}% snapped · \${m.xAlignPoints} X edges · \${m.ruleCollisions} double-rules · \${m.sectionOverflows} overflows\`);
     console.log(\`  Typography: \${String(d.typography).padStart(3)}/100   \${m.typeStyles} styles · \${m.fontFamilies.length} font · sizes [\${m.fontSizes.join(', ')}] · focal \${m.focalRatio}×\`);
     console.log(\`  Proximity:  \${String(d.proximity).padStart(3)}/100   \${m.proximityIssues} card-gap · \${m.detachedPairs} detached pairs\`);
     console.log(\`  Purity:     \${String(d.purity).padStart(3)}/100   \${m.packedLines} packed · \${m.ornamentalPrefixes} prefixes · \${m.eyebrows} eyebrows\`);
@@ -96,6 +96,9 @@ try {
       console.log(\`  ! \${title}:\`);
       for (const item of list) console.log(\`      \${typeof item === 'string' ? item : JSON.stringify(item)}\`);
     };
+    show('Accidental double/nested rules', o.ruleCollisions);
+    show('Section border overflows', o.sectionOverflows);
+    show('Harsh 0px square controls', o.harshSquareControls);
     show('Weak type jumps (<1.48×)', o.weakTypeSteps);
     show('Proximity issues', o.proximityIssues);
     show('Detached pairs', o.detachedPairs);
