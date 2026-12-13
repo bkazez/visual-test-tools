@@ -99,6 +99,7 @@ try {
     show('Accidental double/nested rules', o.ruleCollisions);
     show('Section border overflows', o.sectionOverflows);
     show('Harsh 0px square controls', o.harshSquareControls);
+    show('Non-iOS / non-concentric corners', o.cornerIssues);
     show('Weak type jumps (<1.48×)', o.weakTypeSteps);
     show('Proximity issues', o.proximityIssues);
     show('Detached pairs', o.detachedPairs);

@@ -23,9 +23,9 @@ const BASE_CSS = `
   nav a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; color: rgba(242,237,228,0.72); text-decoration: none; }
   h1 { font-size: 42px; font-weight: 700; line-height: 1.1; }
   h2 { font-size: 24px; font-weight: 700; }
-  .box { background: #181614; border: 1px solid rgba(242,237,228,0.18); border-radius: 8px; padding: 8px 12px; display: flex; gap: 16px; align-items: center; }
-  .box input { flex: 1; height: 48px; }
-  .box button { min-width: 48px; height: 48px; border-radius: 8px; background: #e2cc94; color: #0c0b0a; font-weight: 700; padding: 0 18px; }
+  .box { background: #181614; border: 1px solid rgba(242,237,228,0.18); border-radius: 18px; corner-shape: squircle; padding: 10px 12px; display: flex; gap: 16px; align-items: center; }
+  .box input { flex: 1; height: 44px; }
+  .box button { min-width: 48px; height: 44px; border-radius: 10px; corner-shape: squircle; background: #e2cc94; color: #0c0b0a; font-weight: 700; padding: 0 18px; }
 `;
 
 const GOLD_HTML = `<!doctype html><html><head><style>${BASE_CSS}
@@ -35,7 +35,7 @@ const GOLD_HTML = `<!doctype html><html><head><style>${BASE_CSS}
   .prompts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px; }
   .prompts button { min-height: 44px; text-align: left; color: rgba(242,237,228,0.72); }
   .card { display: flex; flex-direction: column; }
-  .card svg { width: 100%; height: 220px; display: block; border-radius: 8px; border: 1px solid rgba(242,237,228,0.18); margin-bottom: 12px; }
+  .card svg { width: 100%; height: 220px; display: block; border-radius: 18px; corner-shape: squircle; border: 1px solid rgba(242,237,228,0.18); margin-bottom: 12px; }
   .card .t { font-weight: 700; }
   .card .s { color: rgba(242,237,228,0.72); margin-top: 2px; }
 </style></head><body>
@@ -210,6 +210,30 @@ const CONTROLS = [
     </style></head><body>
       <form class="sq-box"><button type="button" class="sq-sub">Upload</button><input style="flex:1;height:44px" placeholder="Ask"><button type="submit" class="sq-btn">Send</button></form>
       <svg style="margin:0 60px" width="320" height="180"><rect width="320" height="180" fill="#181614"/></svg>
+    </body></html>`,
+  },
+  {
+    name: '14-non-ios-pinched-and-non-concentric-corners',
+    targetDim: 'balance',
+    maxExpected: 75,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .well { width: 640px; margin: 60px; padding: 16px; background: #181614; border: 1px solid rgba(242,237,228,0.2); border-radius: 8px; display: flex; flex-direction: column; gap: 12px; }
+      .well button { min-height: 44px; padding: 0 20px; border-radius: 8px; background: #e2cc94; color: #0c0b0a; font-weight: 700; }
+      .card-small-r { width: 360px; height: 220px; margin: 0 60px; border-radius: 8px; background: #181614; }
+    </style></head><body>
+      <form class="well"><input style="height:36px" placeholder="Ask"><div style="display:flex;gap:16px"><button type="button">Upload</button><button type="submit">Send</button></div></form>
+      <svg class="card-small-r" viewBox="0 0 360 220"><rect width="360" height="220" fill="#181614"/></svg>
+    </body></html>`,
+  },
+  {
+    name: '15-excessive-composer-top-padding',
+    targetDim: 'affordance',
+    maxExpected: 75,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .padded { width: 640px; margin: 60px; padding: 18px 16px 14px; background: #181614; border: 1px solid rgba(242,237,228,0.2); border-radius: 18px; display: flex; flex-direction: column; gap: 16px; }
+      .padded input { height: 52px; }
+    </style></head><body>
+      <form class="padded"><input type="text" placeholder="Ask Continuo"><button type="submit" style="height:44px;width:100px;background:#e2cc94;color:#0c0b0a;border-radius:10px">Send</button></form>
     </body></html>`,
   },
 ];
