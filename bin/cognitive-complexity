@@ -82,8 +82,8 @@ try {
     console.log(JSON.stringify(res, null, 2));
   } else {
     const m = res.metrics, b = res.breakdown;
-    console.log(\`Cognitive complexity: \${res.score} (\${res.scope}, \${res.viewport})\`);
-    console.log(\`  DOM:       \${m.visibleElements} visible elements (\${m.divSpanCount} div/span) · \${m.interactiveCount} controls   [+\${b.dom} / +\${b.controls}]\`);
+    console.log(\`Cognitive complexity: \${res.score} (raw \${res.rawScore} × \${res.whitespaceFactor} for \${res.whitespacePct}% whitespace · \${res.scope}, \${res.viewport})\`);
+    console.log(\`  DOM:       \${m.visibleElements} visible elements (\${m.divSpanCount} div/span) · \${m.interactiveCount} controls · \${m.wordCount} words   [+\${b.dom} / +\${b.controls} / +\${b.words}]\`);
     console.log(\`  Type:      \${m.typeStyles} styles · \${m.fontFamilies.length} font (\${m.fontFamilies.join(', ')}) · \${m.fontSizes.length} sizes [\${m.fontSizes.join(', ')}]   [+\${b.typography}]\`);
     console.log(\`  Color:     \${m.distinctColors} distinct (\${m.textColors} text, \${m.bgColors} bg, \${m.borderColors} border)   [+\${b.colors}]\`);
     console.log(\`  Alignment: \${m.xAlignPoints} X edges · \${m.yAlignPoints} Y edges   [+\${b.alignment}]\`);
