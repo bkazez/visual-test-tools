@@ -15,14 +15,14 @@ const chromePath = execFileSync(
 
 const BASE_CSS = `
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0c0b0a; color: #f2ede4; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px; line-height: 1.5; }
+  body { background: #0c0b0a; color: #f2ede4; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 17px; line-height: 1.5; }
   a, button, input { font-family: inherit; font-size: inherit; color: inherit; background: none; border: 0; }
   .wrap { width: 100%; padding: 0 56px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
-  header { height: 56px; align-items: center; border-bottom: 1px solid rgba(242,237,228,0.18); }
+  header { height: 64px; align-items: center; border-bottom: 1px solid rgba(242,237,228,0.18); }
   nav { display: flex; gap: 28px; }
   nav a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; color: rgba(242,237,228,0.72); text-decoration: none; }
-  h1 { font-size: 42px; font-weight: 700; line-height: 1.1; }
-  h2 { font-size: 24px; font-weight: 700; }
+  h1 { font-size: 52px; font-weight: 700; line-height: 1.06; }
+  h2 { font-size: 28px; font-weight: 700; }
   .box { background: #181614; border: 1px solid rgba(242,237,228,0.18); border-radius: 18px; corner-shape: squircle; padding: 10px 12px; display: flex; gap: 16px; align-items: center; }
   .box input { flex: 1; height: 44px; }
   .box button { min-width: 48px; height: 44px; border-radius: 10px; corner-shape: squircle; background: #e2cc94; color: #0c0b0a; font-weight: 700; padding: 0 18px; }
@@ -234,6 +234,16 @@ const CONTROLS = [
       .padded input { height: 52px; }
     </style></head><body>
       <form class="padded"><input type="text" placeholder="Ask Continuo"><button type="submit" style="height:44px;width:100px;background:#e2cc94;color:#0c0b0a;border-radius:10px">Send</button></form>
+    </body></html>`,
+  },
+  {
+    name: '16-tiny-desktop-prose',
+    targetDim: 'typography',
+    maxExpected: 75,
+    html: `<!doctype html><html><head><style>${BASE_CSS} p { font-size: 13px; max-width: 52ch; margin-top: 12px; }</style></head><body style="padding:60px">
+      <h1>Headline</h1>
+      <p>Body prose rendered at 13px on a 1440px desktop screen looks cramped and hard to read.</p>
+      <p>A second paragraph at 13px fails desktop editorial typography readability standards.</p>
     </body></html>`,
   },
 ];
