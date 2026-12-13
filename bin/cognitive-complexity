@@ -1,0 +1,106 @@
+#!/bin/bash
+# Measure the visual and cognitive complexity of any web page or HTML mockup
+# (web, macOS native, or iOS). Reports visible DOM/div/span density, interactive
+# controls, distinct font styles/sizes, distinct colors, distinct X/Y alignment
+# points, packed micro-metadata strings ("9 tracks · 112 plays · Listed · 3d ago"),
+# and a weighted composite score (lower = calmer).
+#
+# Usage: cognitive-complexity [options] URL
+#
+# Options:
+#   -s WIDTHxHEIGHT    Viewport (default: 1440x900)
+#   -f                 Measure full page instead of viewport only
+#   -w SECONDS         Wait after load (default: 0.5)
+#   -e JS              JavaScript snippet to run before measuring (e.g. switch tab)
+#   -i SELECTOR        Extra CSS selector to ignore (mockup chrome auto-ignored)
+#   -m SCORE           Fail (exit 1) if score exceeds SCORE
+#   -j                 Output raw JSON
+#   -a USER:PASS       HTTP basic auth
+#   -H 'Name: Value'   Extra request header, repeatable
+#   -C 'name=value'    Cookie for the page's origin, repeatable
+#
+# Examples:
+#   cognitive-complexity http://127.0.0.1:65001/mockup.html
+#   cognitive-complexity -s 390x844 -m 85 https://continuo.fm/editor
+
+set -e
+
+TOOL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+WIDTH=1440; HEIGHT=900; FULL=0; WAIT=0.5; EVAL_JS=""; IGNORE=""; MAX_SCORE=""; JSON=0; AUTH=""
+HEADERS=(); COOKIES=()
+
+while getopts "s:fw:e:i:m:ja:H:C:" opt; do
+  case $opt in
+    s) IFS='x' read -r WIDTH HEIGHT <<< "$OPTARG" ;;
+    f) FULL=1 ;;
+    w) WAIT="$OPTARG" ;;
+    e) EVAL_JS="$OPTARG" ;;
+    i) IGNORE="$OPTARG" ;;
+    m) MAX_SCORE="$OPTARG" ;;
+    j) JSON=1 ;;
+    a) AUTH="$OPTARG" ;;
+    H) HEADERS+=("$OPTARG") ;;
+    C) COOKIES+=("$OPTARG") ;;
+    *) sed -n '2,24p' "$0" >&2; exit 2 ;;
+  esac
+done
+shift $((OPTIND - 1))
+URL="$1"
+[ -n "$URL" ] || { sed -n '2,24p' "$0" >&2; exit 2; }
+
+. "$TOOL_DIR/lib/chrome.sh"
+resolve_chrome || exit 1
+
+export CC_URL="$URL" CC_WIDTH="$WIDTH" CC_HEIGHT="$HEIGHT" CC_FULL="$FULL" CC_WAIT="$WAIT"
+export CC_EVAL="$EVAL_JS" CC_IGNORE="$IGNORE" CC_MAX="$MAX_SCORE" CC_JSON="$JSON" CC_AUTH="$AUTH"
+export CC_CHROME="$CHROME_PATH" CC_HEADLESS="$CHROME_HEADLESS_MODE"
+export CC_HEADERS="$(printf '%s\n' "${HEADERS[@]}")" CC_COOKIES="$(printf '%s\n' "${COOKIES[@]}")"
+
+cd "$TOOL_DIR"
+node --input-type=module -e "
+import puppeteer from 'puppeteer';
+import { measureComplexity } from './lib/cognitive-complexity.mjs';
+const env = process.env;
+const browser = await puppeteer.launch({
+  headless: env.CC_HEADLESS === 'shell' ? 'shell' : true,
+  executablePath: env.CC_CHROME,
+});
+let exitCode = 0;
+try {
+  const page = await browser.newPage();
+  await page.setViewport({ width: Number(env.CC_WIDTH), height: Number(env.CC_HEIGHT), deviceScaleFactor: 2 });
+  if (env.CC_AUTH) { const [username, ...rest] = env.CC_AUTH.split(':'); await page.authenticate({ username, password: rest.join(':') }); }
+  const headers = Object.fromEntries(env.CC_HEADERS.split('\n').filter(Boolean).map(h => { const i = h.indexOf(':'); return [h.slice(0, i).trim(), h.slice(i + 1).trim()]; }));
+  if (Object.keys(headers).length) await page.setExtraHTTPHeaders(headers);
+  const cookies = env.CC_COOKIES.split('\n').filter(Boolean).map(c => { const i = c.indexOf('='); return { name: c.slice(0, i), value: c.slice(i + 1), url: env.CC_URL }; });
+  if (cookies.length) await page.setCookie(...cookies);
+  await page.goto(env.CC_URL, { waitUntil: 'networkidle2', timeout: 30000 }).catch(() => {});
+  if (env.CC_EVAL) await page.evaluate((code) => { (0, eval)(code); }, env.CC_EVAL);
+  await new Promise(r => setTimeout(r, Number(env.CC_WAIT) * 1000));
+  const res = await page.evaluate(measureComplexity, { fullPage: env.CC_FULL === '1', ignoreSelector: env.CC_IGNORE });
+  if (env.CC_JSON === '1') {
+    console.log(JSON.stringify(res, null, 2));
+  } else {
+    const m = res.metrics, b = res.breakdown;
+    console.log(\`Cognitive complexity: \${res.score} (\${res.scope}, \${res.viewport})\`);
+    console.log(\`  DOM:       \${m.visibleElements} visible elements (\${m.divSpanCount} div/span) · \${m.interactiveCount} controls   [+\${b.dom} / +\${b.controls}]\`);
+    console.log(\`  Type:      \${m.typeStyles} styles · \${m.fontFamilies.length} font (\${m.fontFamilies.join(', ')}) · \${m.fontSizes.length} sizes [\${m.fontSizes.join(', ')}]   [+\${b.typography}]\`);
+    console.log(\`  Color:     \${m.distinctColors} distinct (\${m.textColors} text, \${m.bgColors} bg, \${m.borderColors} border)   [+\${b.colors}]\`);
+    console.log(\`  Alignment: \${m.xAlignPoints} X edges · \${m.yAlignPoints} Y edges   [+\${b.alignment}]\`);
+    console.log(\`  Metadata:  \${m.packedLines} packed lines (max \${m.maxFactsPerLine} facts/line)   [+\${b.packedMetadata}]\`);
+    if (m.straySizes.length) console.log(\`  Stray font sizes (used once): \${m.straySizes.join(', ')} px\`);
+    if (res.offenders.strayXEdges.length) console.log(\`  Stray X edges (used once): \${res.offenders.strayXEdges.join(', ')} px\`);
+    if (res.offenders.packedLines.length) {
+      console.log('  Packed metadata offenders:');
+      for (const p of res.offenders.packedLines) console.log(\`    [\${p.facts} facts] \"\${p.text}\"\`);
+    }
+  }
+  if (env.CC_MAX && res.score > Number(env.CC_MAX)) {
+    console.error(\`Score \${res.score} exceeds max \${env.CC_MAX}\`);
+    exitCode = 1;
+  }
+} finally {
+  await browser.close();
+}
+process.exit(exitCode);
+"
