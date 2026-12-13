@@ -1,0 +1,119 @@
+#!/bin/bash
+# Deterministic Design Quality evaluator (0–100, higher = better) for any web
+# page or HTML mockup (web, macOS native, or iOS).
+#
+# Scores 8 orthogonal Bauhaus / Gestalt / cognitive dimensions:
+#   calm, grid, typography, proximity, purity, balance, affordance, ergonomics
+#
+# Usage: design-quality [options] URL
+#
+# Options:
+#   -s WIDTHxHEIGHT    Viewport (default: 1440x900)
+#   -f                 Measure full page instead of viewport only
+#   -w SECONDS         Wait after load (default: 0.5)
+#   -e JS              JavaScript snippet to run before measuring (e.g. switch tab)
+#   -i SELECTOR        Extra CSS selector to ignore (mockup chrome auto-ignored)
+#   -m SCORE           Fail (exit 1) if score is BELOW SCORE (min bar)
+#   -j                 Output raw JSON
+#   -a USER:PASS       HTTP basic auth
+#   -H 'Name: Value'   Extra request header, repeatable
+#   -C 'name=value'    Cookie for the page's origin, repeatable
+#
+# Examples:
+#   design-quality http://127.0.0.1:65001/mockup.html
+#   design-quality -f -m 90 https://app.continuo.fm
+
+set -e
+
+TOOL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+WIDTH=1440; HEIGHT=900; FULL=0; WAIT=0.5; EVAL_JS=""; IGNORE=""; MIN_SCORE=""; JSON=0; AUTH=""
+HEADERS=(); COOKIES=()
+
+while getopts "s:fw:e:i:m:ja:H:C:" opt; do
+  case $opt in
+    s) IFS='x' read -r WIDTH HEIGHT <<< "$OPTARG" ;;
+    f) FULL=1 ;;
+    w) WAIT="$OPTARG" ;;
+    e) EVAL_JS="$OPTARG" ;;
+    i) IGNORE="$OPTARG" ;;
+    m) MIN_SCORE="$OPTARG" ;;
+    j) JSON=1 ;;
+    a) AUTH="$OPTARG" ;;
+    H) HEADERS+=("$OPTARG") ;;
+    C) COOKIES+=("$OPTARG") ;;
+    *) sed -n '2,24p' "$0" >&2; exit 2 ;;
+  esac
+done
+shift $((OPTIND - 1))
+URL="$1"
+[ -n "$URL" ] || { sed -n '2,24p' "$0" >&2; exit 2; }
+
+. "$TOOL_DIR/lib/chrome.sh"
+resolve_chrome || exit 1
+
+export DQ_URL="$URL" DQ_WIDTH="$WIDTH" DQ_HEIGHT="$HEIGHT" DQ_FULL="$FULL" DQ_WAIT="$WAIT"
+export DQ_EVAL="$EVAL_JS" DQ_IGNORE="$IGNORE" DQ_MIN="$MIN_SCORE" DQ_JSON="$JSON" DQ_AUTH="$AUTH"
+export DQ_CHROME="$CHROME_PATH" DQ_HEADLESS="$CHROME_HEADLESS_MODE"
+export DQ_HEADERS="$(printf '%s\n' "${HEADERS[@]}")" DQ_COOKIES="$(printf '%s\n' "${COOKIES[@]}")"
+
+cd "$TOOL_DIR"
+node --input-type=module -e "
+import puppeteer from 'puppeteer';
+import { evaluateDesignQuality } from './lib/design-quality.mjs';
+const env = process.env;
+const browser = await puppeteer.launch({
+  headless: env.DQ_HEADLESS === 'shell' ? 'shell' : true,
+  executablePath: env.DQ_CHROME,
+});
+let exitCode = 0;
+try {
+  const page = await browser.newPage();
+  await page.setViewport({ width: Number(env.DQ_WIDTH), height: Number(env.DQ_HEIGHT), deviceScaleFactor: 2 });
+  if (env.DQ_AUTH) { const [username, ...rest] = env.DQ_AUTH.split(':'); await page.authenticate({ username, password: rest.join(':') }); }
+  const headers = Object.fromEntries(env.DQ_HEADERS.split('\n').filter(Boolean).map(h => { const i = h.indexOf(':'); return [h.slice(0, i).trim(), h.slice(i + 1).trim()]; }));
+  if (Object.keys(headers).length) await page.setExtraHTTPHeaders(headers);
+  const cookies = env.DQ_COOKIES.split('\n').filter(Boolean).map(c => { const i = c.indexOf('='); return { name: c.slice(0, i), value: c.slice(i + 1), url: env.DQ_URL }; });
+  if (cookies.length) await page.setCookie(...cookies);
+  await page.goto(env.DQ_URL, { waitUntil: 'networkidle2', timeout: 30000 }).catch(() => {});
+  if (env.DQ_EVAL) await page.evaluate((code) => { (0, eval)(code); }, env.DQ_EVAL);
+  await new Promise(r => setTimeout(r, Number(env.DQ_WAIT) * 1000));
+  const res = await page.evaluate(evaluateDesignQuality, { fullPage: env.DQ_FULL === '1', ignoreSelector: env.DQ_IGNORE });
+  if (env.DQ_JSON === '1') {
+    console.log(JSON.stringify(res, null, 2));
+  } else {
+    const d = res.dimensions, m = res.metrics, o = res.offenders;
+    console.log(\`Design quality: \${res.score}/100 (\${res.scope}, \${res.viewport})\`);
+    console.log(\`  Calm:       \${String(d.calm).padStart(3)}/100   \${m.whitespacePct}% whitespace · \${m.visibleElements} els · \${m.interactiveCount} controls · \${m.wordCount} words\`);
+    console.log(\`  Grid:       \${String(d.grid).padStart(3)}/100   \${m.bestGrid} \${m.gridSnapPct}% snapped · \${m.xAlignPoints} X edges · \${m.yAlignPoints} Y edges\`);
+    console.log(\`  Typography: \${String(d.typography).padStart(3)}/100   \${m.typeStyles} styles · \${m.fontFamilies.length} font · sizes [\${m.fontSizes.join(', ')}] · focal \${m.focalRatio}×\`);
+    console.log(\`  Proximity:  \${String(d.proximity).padStart(3)}/100   \${m.proximityIssues} card-gap · \${m.detachedPairs} detached pairs\`);
+    console.log(\`  Purity:     \${String(d.purity).padStart(3)}/100   \${m.packedLines} packed · \${m.ornamentalPrefixes} prefixes · \${m.eyebrows} eyebrows\`);
+    console.log(\`  Balance:    \${String(d.balance).padStart(3)}/100   \${m.textSharePct}% text/\${100 - m.textSharePct}% visual · radii [\${m.distinctRadii.join(', ') || 'none'}] · \${m.jaggedLists} jagged · \${m.distinctColors} colors\`);
+    console.log(\`  Affordance: \${String(d.affordance).padStart(3)}/100   \${m.affordanceIssues} input issues · \${m.viewportHeadings} viewport headings\`);
+    console.log(\`  Ergonomics: \${String(d.ergonomics).padStart(3)}/100   \${m.touchIssues} touch · \${m.contrastIssues} contrast · \${m.brokenImages} broken imgs\`);
+    const show = (title, list) => {
+      if (!list || !list.length) return;
+      console.log(\`  ! \${title}:\`);
+      for (const item of list) console.log(\`      \${typeof item === 'string' ? item : JSON.stringify(item)}\`);
+    };
+    show('Weak type jumps (<1.48×)', o.weakTypeSteps);
+    show('Proximity issues', o.proximityIssues);
+    show('Detached pairs', o.detachedPairs);
+    show('Ornamental prefixes', o.ornamentalPrefixes);
+    show('Eyebrows', o.eyebrows);
+    show('Packed metadata', o.packedLines.map(p => \`[\${p.facts} facts] \"\${p.text}\"\`));
+    show('Generic wide pills', o.widePills);
+    show('Jagged lists', o.jaggedLists.map(j => \`\${j.container} (CV \${j.cv}, heights [\${j.heights.join(', ')}])\`));
+    show('Affordance issues', o.affordanceIssues);
+    show('Touch issues', o.touchIssues);
+    show('Contrast issues', o.contrastIssues);
+  }
+  if (env.DQ_MIN && res.score < Number(env.DQ_MIN)) {
+    console.error(\`Score \${res.score} is below minimum \${env.DQ_MIN}\`);
+    exitCode = 1;
+  }
+} finally {
+  await browser.close();
+}
+process.exit(exitCode);
+"

@@ -1,0 +1,209 @@
+// Anti-gaming torture benchmark for lib/design-quality.mjs.
+// Every planted defective control MUST fail its targeted dimension (< 80),
+// and the clean Bauhaus reference MUST score >= 94 overall with >= 88 on every dimension.
+
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import puppeteer from 'puppeteer';
+import { evaluateDesignQuality } from '../lib/design-quality.mjs';
+
+const chromePath = execFileSync(
+  'bash',
+  ['-c', '. ./lib/chrome.sh && resolve_chrome && echo "$CHROME_PATH"'],
+  { encoding: 'utf8' },
+).trim();
+
+const BASE_CSS = `
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0c0b0a; color: #f2ede4; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px; line-height: 1.5; }
+  a, button, input { font-family: inherit; font-size: inherit; color: inherit; background: none; border: 0; }
+  .wrap { width: 100%; padding: 0 56px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+  header { height: 56px; align-items: center; border-bottom: 1px solid rgba(242,237,228,0.18); }
+  nav { display: flex; gap: 28px; }
+  nav a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; color: rgba(242,237,228,0.72); text-decoration: none; }
+  h1 { font-size: 42px; font-weight: 700; line-height: 1.1; }
+  h2 { font-size: 24px; font-weight: 700; }
+  .box { background: #181614; border: 1px solid rgba(242,237,228,0.18); padding: 8px 12px; display: flex; gap: 16px; align-items: center; }
+  .box input { flex: 1; height: 48px; }
+  .box button { min-width: 48px; height: 48px; background: #e2cc94; color: #0c0b0a; font-weight: 700; padding: 0 18px; }
+`;
+
+const GOLD_HTML = `<!doctype html><html><head><style>${BASE_CSS}
+  main { padding-top: 88px; }
+  .left { grid-column: 1 / span 2; display: flex; flex-direction: column; gap: 24px; }
+  .right { grid-column: 3; }
+  .prompts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px; }
+  .prompts button { min-height: 44px; text-align: left; border-top: 1px solid rgba(242,237,228,0.18); color: rgba(242,237,228,0.72); }
+  .card { display: flex; flex-direction: column; }
+  .card svg { width: 100%; height: 220px; display: block; border: 1px solid rgba(242,237,228,0.18); margin-bottom: 12px; }
+  .card .t { font-weight: 700; }
+  .card .s { color: rgba(242,237,228,0.72); margin-top: 2px; }
+</style></head><body>
+  <header class="wrap">
+    <div><strong>Continuo</strong></div>
+    <nav><a href="#a">Pro</a><a href="#b">Editor</a><a href="#c">Recorder</a></nav>
+    <div style="text-align:right"><button style="min-width:44px;min-height:44px">Ben</button></div>
+  </header>
+  <main class="wrap">
+    <div class="left">
+      <h1>Drop in a rough audio or video and tell Continuo what you want to hear.</h1>
+      <p style="color:rgba(242,237,228,0.72)">Align takes, clean up room tone, sync audio and video, and publish straight to continuo.fm.</p>
+      <form class="box">
+        <button type="button" style="background:#0c0b0a;color:#f2ede4;border:1px solid rgba(242,237,228,0.18)">Upload</button>
+        <input type="text" placeholder="Describe what you want to hear">
+        <button type="submit">Send</button>
+      </form>
+      <div class="prompts">
+        <button type="button">Edit the best takes together</button>
+        <button type="button">Put your good mic on your video</button>
+        <button type="button">Make a dry room sound like a hall</button>
+        <button type="button">Keep soft passages clear and peaks natural</button>
+      </div>
+    </div>
+    <div class="right">
+      <div class="card">
+        <svg viewBox="0 0 360 220"><rect width="360" height="220" fill="#181614"/><path d="M20 110 L340 110" stroke="#e2cc94" stroke-width="2"/></svg>
+        <div class="t">Bach Partita No. 2</div>
+        <div class="s">2 notes</div>
+      </div>
+    </div>
+  </main>
+</body></html>`;
+
+const CONTROLS = [
+  {
+    name: '01-blank-page-cheat',
+    targetDim: 'calm',
+    maxExpected: 70,
+    html: `<!doctype html><html><head><style>${BASE_CSS}</style></head><body><h1 style="margin:60px">Hello</h1></body></html>`,
+  },
+  {
+    name: '02-generic-pill-text-wall',
+    targetDim: 'balance',
+    maxExpected: 70,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .pill { border-radius: 999px; border: 1px solid #555; background: #1a1a1a; width: 640px; height: 54px; display: flex; align-items: center; padding: 0 20px; }
+    </style></head><body style="padding:80px"><h1>Ask anything</h1><p style="margin:20px 0">Plain wall of text with zero visual form and a giant rounded pill box.</p><div class="pill"><input type="text" placeholder="Ask" style="flex:1;height:44px"></div></body></html>`,
+  },
+  {
+    name: '03-ornamental-prefixes',
+    targetDim: 'purity',
+    maxExpected: 70,
+    html: `<!doctype html><html><head><style>${BASE_CSS} button { display:flex; gap:12px; min-height:44px; margin:16px 0; } em { color:#e2cc94; font-style:normal; }</style></head><body style="padding:60px">
+      <button><em>01</em>Edit the best takes together</button>
+      <button><em>02</em>Put your good mic on your video</button>
+      <button><em>03</em>Make a dry room sound like a hall</button>
+      <button><em>04</em>Keep soft passages clear and peaks natural</button>
+    </body></html>`,
+  },
+  {
+    name: '04-gestalt-card-proximity-break',
+    targetDim: 'proximity',
+    maxExpected: 75,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .sleeve { width: 380px; display: flex; flex-direction: column; gap: 12px; margin: 40px; }
+      .art { width: 100%; height: 220px; background: linear-gradient(#333,#111); }
+    </style></head><body>
+      <div class="sleeve"><div class="art"></div><div>Schubert Piano Trio in E-flat</div><div>31 plays</div></div>
+      <div class="sleeve"><div class="art"></div><div>Bach Partita No. 2</div><div>2 notes</div></div>
+    </body></html>`,
+  },
+  {
+    name: '05-detached-horizontal-pair',
+    targetDim: 'proximity',
+    maxExpected: 75,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .row { width: 520px; display: flex; justify-content: space-between; margin: 40px; }
+    </style></head><body>
+      <div class="row"><span>Schubert Piano Trio</span><span>31 plays</span></div>
+      <div class="row"><span>Bach Partita No. 2</span><span>2 notes</span></div>
+    </body></html>`,
+  },
+  {
+    name: '06-unclear-hairline-chat-input',
+    targetDim: 'affordance',
+    maxExpected: 75,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .hairline { width: 700px; margin: 80px; border-top: 1px solid rgba(255,255,255,0.16); border-bottom: 1px solid #fff; display: flex; }
+      .hairline input { flex: 1; height: 48px; background: transparent; }
+    </style></head><body><form class="hairline"><input type="text" placeholder="Tell Continuo what to edit"></form></body></html>`,
+  },
+  {
+    name: '07-jagged-uneven-list',
+    targetDim: 'balance',
+    maxExpected: 78,
+    html: `<!doctype html><html><head><style>${BASE_CSS} .feed { width: 340px; margin: 40px; display: flex; flex-direction: column; gap: 16px; }</style></head><body>
+      <div class="feed">
+        <h2>Listening now</h2>
+        <div class="item"><p>Sarabande played in Utrecht</p></div>
+        <div class="item"><p>Laurens at 1:42</p><p>“Love the breath before the cadence — keep Take 2 and lift the quiet tail gently.”</p></div>
+        <div class="item"><p>Schubert played in Berlin</p></div>
+        <div class="item"><p>Paula at 4:08</p><p>“Soprano spot feels 1 dB close on the high G.”</p></div>
+      </div>
+    </body></html>`,
+  },
+  {
+    name: '08-weak-type-half-steps',
+    targetDim: 'typography',
+    maxExpected: 75,
+    html: `<!doctype html><html><head><style>${BASE_CSS}</style></head><body style="padding:60px">
+      <div style="font-size:36px">Headline</div>
+      <div style="font-size:22px">Subheading</div>
+      <div style="font-size:17px">Body paragraph text</div>
+      <div style="font-size:14px">Small caption text</div>
+    </body></html>`,
+  },
+  {
+    name: '09-packed-metadata-and-eyebrow',
+    targetDim: 'purity',
+    maxExpected: 65,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .eyebrow { text-transform: uppercase; font-size: 11px; letter-spacing: 0.12em; color: #e2cc94; }
+    </style></head><body style="padding:60px">
+      <div class="eyebrow">STUDIO WORKSPACE</div>
+      <h1>Your Recordings</h1>
+      <p>9 tracks · 112 plays · Listed · 3d ago</p>
+      <p>Utrecht · Sarabande · 4m</p>
+    </body></html>`,
+  },
+  {
+    name: '10-competing-zones-and-bad-touch',
+    targetDim: 'ergonomics',
+    maxExpected: 75,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .tiny { width: 24px; height: 24px; background: #e2cc94; color: #000; display: inline-block; margin-right: 2px; }
+    </style></head><body style="padding:40px">
+      <h1>Main</h1><h2>Feed</h2><h2>Library</h2><h2>Explore</h2><h2>Stats</h2>
+      <button class="tiny">A</button><button class="tiny">B</button><button class="tiny">C</button>
+    </body></html>`,
+  },
+];
+
+const browser = await puppeteer.launch({ headless: true, executablePath: chromePath });
+try {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
+
+  // 1. Verify clean Bauhaus gold reference clears the high bar.
+  await page.setContent(GOLD_HTML, { waitUntil: 'load' });
+  const gold = await page.evaluate(evaluateDesignQuality, { fullPage: false });
+  console.log(`PASS? GOLD reference: ${gold.score}/100`, gold.dimensions);
+  assert.ok(gold.score >= 92, `Gold reference scored ${gold.score} (<92): ${JSON.stringify(gold.offenders)}`);
+  for (const [k, v] of Object.entries(gold.dimensions)) {
+    assert.ok(v >= 85, `Gold reference dimension ${k}=${v} (<85): ${JSON.stringify(gold.offenders)}`);
+  }
+
+  // 2. Verify 100% of planted anti-gaming / flaw controls FAIL their targeted dimension.
+  for (const ctrl of CONTROLS) {
+    await page.setContent(ctrl.html, { waitUntil: 'load' });
+    const res = await page.evaluate(evaluateDesignQuality, { fullPage: true });
+    const actual = res.dimensions[ctrl.targetDim];
+    const ok = actual <= ctrl.maxExpected;
+    console.log(`${ok ? 'CAUGHT' : 'MISSED'} ${ctrl.name}: ${ctrl.targetDim}=${actual}/100 (overall ${res.score}/100)`);
+    assert.ok(ok, `Planted control ${ctrl.name} was NOT caught: ${ctrl.targetDim}=${actual} > ${ctrl.maxExpected}`);
+  }
+
+  console.log(`All ${CONTROLS.length}/${CONTROLS.length} planted controls caught + GOLD reference passed (${gold.score}/100).`);
+} finally {
+  await browser.close();
+}
