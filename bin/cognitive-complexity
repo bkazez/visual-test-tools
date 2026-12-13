@@ -86,8 +86,15 @@ try {
     console.log(\`  DOM:       \${m.visibleElements} visible elements (\${m.divSpanCount} div/span) · \${m.interactiveCount} controls · \${m.wordCount} words   [+\${b.dom} / +\${b.controls} / +\${b.words}]\`);
     console.log(\`  Type:      \${m.typeStyles} styles · \${m.fontFamilies.length} font (\${m.fontFamilies.join(', ')}) · \${m.fontSizes.length} sizes [\${m.fontSizes.join(', ')}]   [+\${b.typography}]\`);
     console.log(\`  Color:     \${m.distinctColors} distinct (\${m.textColors} text, \${m.bgColors} bg, \${m.borderColors} border)   [+\${b.colors}]\`);
-    console.log(\`  Alignment: \${m.xAlignPoints} X edges · \${m.yAlignPoints} Y edges   [+\${b.alignment}]\`);
+    console.log(\`  Alignment: \${m.xAlignPoints} X edges · \${m.yAlignPoints} Y edges · \${m.bestGrid} \${m.gridSnapPct}% snapped   [+\${b.alignment}]\`);
+    console.log(\`  Bauhaus:   \${m.textSharePct}% text / \${100 - m.textSharePct}% visual (\${m.visualPct}% canvas) · radii [\${m.distinctRadii.join(', ') || 'none'}] · focal \${m.focalRatio}×   [+\${b.bauhaus}]\`);
     console.log(\`  Metadata:  \${m.packedLines} packed lines (max \${m.maxFactsPerLine} facts/line)   [+\${b.packedMetadata}]\`);
+    if (m.weakTypeSteps.length) console.log(\`  Weak type jumps (<1.45×): \${m.weakTypeSteps.join(', ')}\`);
+    if (res.offenders.widePills.length) console.log(\`  Generic wide pills: \${res.offenders.widePills.join(', ')}\`);
+    if (res.offenders.jaggedLists.length) {
+      console.log('  Jagged uneven lists (CV > 0.30):');
+      for (const jl of res.offenders.jaggedLists) console.log(\`    \${jl.container} (CV \${jl.cv}, heights [\${jl.heights.join(', ')}] px)\`);
+    }
     if (m.straySizes.length) console.log(\`  Stray font sizes (used once): \${m.straySizes.join(', ')} px\`);
     if (res.offenders.strayXEdges.length) console.log(\`  Stray X edges (used once): \${res.offenders.strayXEdges.join(', ')} px\`);
     if (res.offenders.packedLines.length) {
