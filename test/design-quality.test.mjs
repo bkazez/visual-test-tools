@@ -269,6 +269,20 @@ const CONTROLS = [
       <figure class="shot-wrap" data-window-media><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect width='640' height='360' fill='%23121212'/%3E%3C/svg%3E" alt="Continuo mastering timeline window"></figure>
     </body></html>`,
   },
+  {
+    name: '19-fractional-font-sizes',
+    targetDim: 'typography',
+    maxExpected: 75,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      h1 { font-size: 51.5px; }
+      h2 { font-size: 27.6px; margin-top: 20px; }
+      p { font-size: 16.5px; margin-top: 12px; }
+    </style></head><body style="padding:60px">
+      <h1>Fluid fractional headline</h1>
+      <h2>Viewport-scaled subheading</h2>
+      <p>Fractional pixel font sizes blur thin strokes and break crisp grid rendering.</p>
+    </body></html>`,
+  },
 ];
 
 const browser = await puppeteer.launch({ headless: true, executablePath: chromePath });

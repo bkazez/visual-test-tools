@@ -103,6 +103,7 @@ try {
     show('Harsh 0px square controls', o.harshSquareControls);
     show('Non-iOS / non-concentric corners', o.cornerIssues);
     show('Weak type jumps (<1.48×)', o.weakTypeSteps);
+    show('Fractional font sizes (non-whole px)', o.fractionalFontSizes);
     show('Tiny desktop prose (<16px)', o.tinyProse);
     show('Proximity issues', o.proximityIssues);
     show('Detached pairs', o.detachedPairs);
