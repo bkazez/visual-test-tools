@@ -301,6 +301,32 @@ const CONTROLS = [
       </div>
     </body></html>`,
   },
+  {
+    name: '21-clipped-hero-controls',
+    targetDim: 'grid',
+    maxExpected: 72,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .hero { height: 220px; overflow: hidden; padding: 32px 56px; display: flex; flex-direction: column; gap: 20px; }
+      .hero input { height: 48px; width: 280px; border: 1px solid rgba(242,237,228,0.2); border-radius: 10px; padding: 0 14px; }
+    </style></head><body>
+      <header class="hero">
+        <h1>Headline that pushes the form down</h1>
+        <p>Long intro paragraph that makes the hero taller than its fixed height container.</p>
+        <form><input type="email" placeholder="you@example.com"></form>
+      </header>
+    </body></html>`,
+  },
+  {
+    name: '22-controls-touching-viewport-edge',
+    targetDim: 'ergonomics',
+    maxExpected: 75,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .bar { display: flex; justify-content: space-between; align-items: flex-start; padding: 0 56px; }
+      .bar a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
+    </style></head><body>
+      <div class="bar"><a href="#a">Continuo</a><a href="#b" style="background:#e2cc94;color:#0c0b0a;padding:0 18px;border-radius:10px">Sign in</a></div>
+    </body></html>`,
+  },
 ];
 
 const browser = await puppeteer.launch({ headless: true, executablePath: chromePath });

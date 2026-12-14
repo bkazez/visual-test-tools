@@ -90,7 +90,7 @@ try {
     console.log(\`  Purity:     \${String(d.purity).padStart(3)}/100   \${m.packedLines} packed · \${m.ornamentalPrefixes} prefixes · \${m.eyebrows} eyebrows\`);
     console.log(\`  Balance:    \${String(d.balance).padStart(3)}/100   \${m.textSharePct}% text/\${100 - m.textSharePct}% visual · radii [\${m.distinctRadii.join(', ') || 'none'}] · \${m.jaggedLists} jagged · \${m.distinctColors} colors\`);
     console.log(\`  Affordance: \${String(d.affordance).padStart(3)}/100   \${m.affordanceIssues} input issues · \${m.viewportHeadings} viewport headings\`);
-    console.log(\`  Ergonomics: \${String(d.ergonomics).padStart(3)}/100   \${m.touchIssues} touch · \${m.contrastIssues} contrast · \${m.brokenImages} broken imgs\`);
+    console.log(\`  Ergonomics: \${String(d.ergonomics).padStart(3)}/100   \${m.touchIssues} touch · \${m.edgeIssues} edge-hits · \${m.contrastIssues} contrast · \${m.brokenImages} broken imgs\`);
     const show = (title, list) => {
       if (!list || !list.length) return;
       console.log(\`  ! \${title}:\`);
@@ -114,6 +114,7 @@ try {
     show('Jagged lists', o.jaggedLists.map(j => \`\${j.container} (CV \${j.cv}, heights [\${j.heights.join(', ')}])\`));
     show('Affordance issues', o.affordanceIssues);
     show('Touch issues', o.touchIssues);
+    show('Controls touching viewport edge', o.edgeIssues);
     show('Contrast issues', o.contrastIssues);
   }
   if (env.DQ_MIN && res.score < Number(env.DQ_MIN)) {
