@@ -246,6 +246,29 @@ const CONTROLS = [
       <p>A second paragraph at 13px fails desktop editorial typography readability standards.</p>
     </body></html>`,
   },
+  {
+    name: '17-mixed-2col-and-3col-grids',
+    targetDim: 'grid',
+    maxExpected: 72,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .g3 { width: 100%; padding: 40px 56px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+      .g2 { width: 100%; padding: 40px 56px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+    </style></head><body>
+      <section class="g3"><div><h2>One</h2><p>Three-column grid section.</p></div><div><h2>Two</h2><p>Second column.</p></div><div><h2>Three</h2><p>Third column.</p></div></section>
+      <section class="g2"><div><h2>Left</h2><p>Switched mid-page to incompatible two-column grid.</p></div><div><h2>Right</h2><p>Centerline breaks vertical alignment.</p></div></section>
+    </body></html>`,
+  },
+  {
+    name: '18-bordered-window-screenshot',
+    targetDim: 'balance',
+    maxExpected: 74,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .shot-wrap { width: 640px; margin: 60px; background: #181614; border: 1px solid rgba(242,237,228,0.22); border-radius: 18px; overflow: hidden; }
+      .shot-wrap img { width: 100%; height: 360px; display: block; }
+    </style></head><body>
+      <figure class="shot-wrap" data-window-media><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect width='640' height='360' fill='%23121212'/%3E%3C/svg%3E" alt="Continuo mastering timeline window"></figure>
+    </body></html>`,
+  },
 ];
 
 const browser = await puppeteer.launch({ headless: true, executablePath: chromePath });
