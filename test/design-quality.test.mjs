@@ -21,7 +21,7 @@ const BASE_CSS = `
   header { height: 64px; align-items: center; border-bottom: 1px solid rgba(242,237,228,0.18); }
   nav { display: flex; gap: 28px; }
   nav a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; color: rgba(242,237,228,0.72); text-decoration: none; }
-  h1 { font-size: 52px; font-weight: 700; line-height: 1.06; }
+  h1 { font-size: 45px; font-weight: 700; line-height: 1.06; }
   h2 { font-size: 28px; font-weight: 700; }
   .box { background: #181614; border: 1px solid rgba(242,237,228,0.18); border-radius: 18px; corner-shape: squircle; padding: 10px 12px; display: flex; gap: 16px; align-items: center; }
   .box input { flex: 1; height: 44px; }
@@ -325,6 +325,55 @@ const CONTROLS = [
       .bar a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
     </style></head><body>
       <div class="bar"><a href="#a">Continuo</a><a href="#b" style="background:#e2cc94;color:#0c0b0a;padding:0 18px;border-radius:10px">Sign in</a></div>
+    </body></html>`,
+  },
+  {
+    name: '23-non-phi-type-scale',
+    targetDim: 'typography',
+    maxExpected: 72,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      body { font-size: 21px; }
+      h1 { font-size: 48px; }
+      h2 { font-size: 32px; margin-top: 20px; }
+      p { font-size: 21px; margin-top: 12px; }
+    </style></head><body style="padding:60px">
+      <h1>Arbitrary 48px headline</h1>
+      <h2>Non-golden 32px title (32/21 = 1.52x)</h2>
+      <p>Type scale jumps should follow golden-ratio powers (phi ~ 1.62x or phi^2 ~ 2.62x).</p>
+    </body></html>`,
+  },
+  {
+    name: '24-text-over-busy-photo',
+    targetDim: 'balance',
+    maxExpected: 75,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .stage { position: relative; width: 100%; height: 600px; overflow: hidden; }
+      .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .copy { position: relative; z-index: 2; padding: 360px 56px 0; max-width: 640px; }
+    </style></head><body>
+      <section class="stage">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Cdefs%3E%3Cpattern id='p' width='12' height='12' patternUnits='userSpaceOnUse'%3E%3Crect width='6' height='6' fill='%23fff'/%3E%3Crect x='6' y='6' width='6' height='6' fill='%23fff'/%3E%3Crect x='6' width='6' height='6' fill='%23111'/%3E%3Crect y='6' width='6' height='6' fill='%23111'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='400' height='200' fill='url(%23p)'/%3E%3C/svg%3E" alt="Busy patterned stage">
+        <div class="copy">
+          <h1>Text over busy stage texture</h1>
+          <p>Long editorial prose placed directly over a high-frequency bright photograph creates severe visual noise and destroys readability.</p>
+        </div>
+      </section>
+    </body></html>`,
+  },
+  {
+    name: '25-repeated-action-labels',
+    targetDim: 'purity',
+    maxExpected: 70,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 34px; padding: 56px; }
+      .card button { min-height: 44px; min-width: 44px; margin-top: 8px; }
+    </style></head><body>
+      <div class="grid">
+        <div class="card"><h2>Video One</h2><button type="button">Send video</button></div>
+        <div class="card"><h2>Video Two</h2><button type="button">Send video</button></div>
+        <div class="card"><h2>Video Three</h2><button type="button">Send video</button></div>
+        <div class="card"><h2>Video Four</h2><button type="button">Send video</button></div>
+      </div>
     </body></html>`,
   },
 ];
