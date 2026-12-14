@@ -283,6 +283,24 @@ const CONTROLS = [
       <p>Fractional pixel font sizes blur thin strokes and break crisp grid rendering.</p>
     </body></html>`,
   },
+  {
+    name: '20-uneven-card-row-heights',
+    targetDim: 'balance',
+    maxExpected: 78,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; padding: 55px; }
+      .card { display: flex; flex-direction: column; }
+      .card .pic { height: 220px; background: #231a14; border-radius: 16px; margin-bottom: 13px; }
+      .card h2 { margin-bottom: 4px; }
+      .card a { margin-top: 13px; min-height: 44px; display: inline-flex; align-items: center; }
+    </style></head><body>
+      <div class="cards">
+        <article class="card"><div class="pic"></div><h2>Grands motets of Rameau and Mondonville</h2><p>Philharmonie de Paris, Philharmonie Luxembourg and the Chapelle Royale, Versailles</p><a href="#a">About the project</a></article>
+        <article class="card"><div class="pic"></div><h2>The Chosen One</h2><p>Milton Court, London</p></article>
+        <article class="card"><div class="pic"></div><h2>Christmas Oratorio</h2><p>Stadtcasino Basel</p></article>
+      </div>
+    </body></html>`,
+  },
 ];
 
 const browser = await puppeteer.launch({ headless: true, executablePath: chromePath });
