@@ -39,7 +39,8 @@ git -C "$repo" ls-files -z --others --ignored --exclude-standard -- '*Package.re
 done
 
 xcodebuild build-for-testing -project "$project" -scheme "$scheme" -destination "generic/platform=iOS Simulator" \
-  -derivedDataPath "$derived" -only-testing:"$test_id" -quiet
+  -derivedDataPath "$derived" -only-testing:"$test_id" -quiet \
+  SWIFT_TREAT_WARNINGS_AS_ERRORS=NO GCC_TREAT_WARNINGS_AS_ERRORS=NO  # a header this Mac's SDK deprecates is no reason to have no film
 
 display=()
 type="$device"
