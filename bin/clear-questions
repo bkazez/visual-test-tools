@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Answer, harmlessly, whatever question iOS has left on the test iPhone's screen, so it
+# does not take the next app's taps. device-demo runs it first; alone it needs no arguments.
+set -euo pipefail
+[[ -n "${IPHONE_HELD:-}" ]] || exec iphone run "$0" "$@"
+
+# A copy to generate and build in, kept between runs: a second run only installs and taps.
+source="$(cd "$(dirname "$(readlink -f "$0")")/../ios/ClearQuestions" && pwd)"
+work="$HOME/.cache/clear-questions"
+mkdir -p "$work"
+rsync -a --exclude '*.xcodeproj' "$source/" "$work/src/"
+(cd "$work/src" && xcodegen generate -q)
+log="$work/last.log"
+if ! iphone xcodebuild test -project "$work/src/ClearQuestions.xcodeproj" -scheme ClearQuestions \
+     -destination "id=$DEVICE" -derivedDataPath "$work/derived" > "$log" 2>&1; then
+  echo "clear-questions: could not clear the phone's screen ($log)" >&2
+  grep -E 'error:' "$log" | head -3 >&2 || true
+  exit 1
+fi
+grep -o 'ANSWERED .*' "$log" || true

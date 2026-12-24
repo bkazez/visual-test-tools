@@ -71,6 +71,8 @@ if [ "${SIMULATOR:-}" != 1 ]; then
   done
 fi
 
+[ "${SIMULATOR:-}" = 1 ] || "$(dirname "$(readlink -f "$0")")/clear-questions"
+
 tested=0
 "${xcodebuild[@]}" test-without-building -xctestrun "$run" -destination "$dest" \
   -resultBundlePath "$work/result.xcresult" -quiet || tested=$?
