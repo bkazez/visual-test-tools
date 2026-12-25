@@ -153,22 +153,18 @@ public enum TouchTargets {
         // A target that cannot be hit -- under an opaque bar, behind a sheet --
         // is nobody's problem.
         var hittable: [Int: Bool] = [:]
-        var byType: [XCUIElement.ElementType: [XCUIElement]] = [:]
-        func sameType(_ type: XCUIElement.ElementType) -> [XCUIElement] {
-            if let known = byType[type] { return known }
-            let all = app.descendants(matching: type).allElementsBoundByIndex
-            byType[type] = all
-            return all
-        }
         func canHit(_ target: Target) -> Bool {
             if let known = hittable[target.serial] { return known }
             // The same element, read again: found by its frame, which can
             // differ from the snapshot's by a fraction of a point, because its
-            // place among its type shifts as the screen changes. Not found, it
-            // counts as hittable.
-            let element = app.descendants(matching: target.type).element(boundBy: target.indexAmongType)
+            // place among its type shifts as the screen changes. Then it is
+            // looked for among those with its label: each frame asked for reads
+            // the whole screen again, which on a long list takes most of a
+            // second. Not found, it counts as hittable.
+            let sameType = app.descendants(matching: target.type), element = sameType.element(boundBy: target.indexAmongType)
             let same = element.exists && element.frame.isClose(to: target.frame) ? element
-                : sameType(target.type).first { $0.frame.isClose(to: target.frame) }
+                : sameType.matching(NSPredicate(format: "label == %@", target.label)).allElementsBoundByIndex
+                    .first { $0.frame.isClose(to: target.frame) }
             let answer = same?.isHittable ?? true
             hittable[target.serial] = answer
             return answer
@@ -220,6 +216,7 @@ public enum TouchTargets {
         let type: XCUIElement.ElementType
         let indexAmongType: Int
         let frame: CGRect
+        let label: String
         let name: String
         /// Every one of Apple's own containers this sits in; MapKit nests
         /// its annotations in two.
@@ -268,6 +265,7 @@ public enum TouchTargets {
                     type: type,
                     indexAmongType: index,
                     frame: frame,
+                    label: node.label,
                     name: describe(node),
                     systems: Set(path.filter { systemTypes.contains($0.type) }.map(\.serial)),
                     scroll: path.last { scrollTypes.contains($0.type) }?.serial,
