@@ -137,6 +137,7 @@ public enum TouchTargets {
             // left-aligned word counts that word rather than the empty rest.
             let margin = min(target.frame.width, target.frame.height) / 4
             let middle = target.frame.insetBy(dx: margin, dy: margin)
+            guard target.shownIn?.contains(middle) ?? true else { continue }
             let side = min(middle.width, middle.height)
             guard side > 0, let picture else { continue }
             let squares = stride(from: middle.minX, to: middle.maxX, by: side).map {
@@ -211,6 +212,7 @@ public enum TouchTargets {
     private struct Ancestor {
         let type: XCUIElement.ElementType
         let serial: Int
+        let frame: CGRect
     }
 
     private struct Target {
@@ -224,6 +226,9 @@ public enum TouchTargets {
         let systems: Set<Int>
         /// The nearest scrolling container, if any.
         let scroll: Int?
+        /// The part of the screen its scrolling containers leave it, if any: scrolled past their edge, it is
+        /// not drawn, though iOS still calls it hittable.
+        let shownIn: CGRect?
         /// Whether that container is a list (table or collection view).
         let inList: Bool
         /// The list row this sits in, if any.
@@ -266,6 +271,7 @@ public enum TouchTargets {
                     name: describe(node),
                     systems: Set(path.filter { systemTypes.contains($0.type) }.map(\.serial)),
                     scroll: path.last { scrollTypes.contains($0.type) }?.serial,
+                    shownIn: path.filter { scrollTypes.contains($0.type) }.map(\.frame).reduce(nil) { $0?.intersection($1) ?? $1 },
                     inList: path.last { scrollTypes.contains($0.type) }.map { [.table, .collectionView].contains($0.type) } ?? false,
                     row: path.last { $0.type == .cell }?.serial,
                     window: windowIndex,
@@ -279,7 +285,7 @@ public enum TouchTargets {
         let kind: XCUIElement.ElementType = type == .window && holdsMenuItem(node) ? .menu
             : wrapsMap(node) ? .map
             : lists.contains(node.identifier) ? .collectionView : type
-        let below = path + [Ancestor(type: kind, serial: mine)]
+        let below = path + [Ancestor(type: kind, serial: mine, frame: node.frame)]
         for (index, child) in node.children.enumerated() {
             collect(child, path: below, screen: screen, lists: lists, windowIndex: windowIndex ?? (path.isEmpty ? index : nil),
                     into: &targets, counts: &counts, rows: &rows)

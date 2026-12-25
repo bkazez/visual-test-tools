@@ -7,6 +7,8 @@
 //
 //     assertTypography(app, screen: "search")          // beside assertTouchTargets
 //
+// Apple's own map is left out: MapKit names places as Apple writes them.
+//
 // It reads each element's label, title and placeholder. A text field's value
 // is what the user typed, so it is not read.
 
@@ -25,6 +27,7 @@ public enum Typography {
         var seen = Set<String>()
         var problems: [TypographyProblem] = []
         func visit(_ node: XCUIElementSnapshot) {
+            if node.elementType == .map { return }
             for text in [node.label, node.title, node.placeholderValue ?? ""] where text.contains(where: straight.contains) {
                 if seen.insert(text).inserted {
                     problems.append(TypographyProblem(description: "\u{201C}\(text)\u{201D} has a straight quote; use \u{2019} \u{2018} \u{201C} \u{201D}"))
