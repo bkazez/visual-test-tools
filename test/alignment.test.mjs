@@ -102,7 +102,18 @@ try {
   assert.ok(nearProblems.some(p => p.includes('near-miss') && p.includes('Joshua Tree') && p.includes('31 T')),
     `expected near-miss for Joshua Tree vs 31 T, got: ${JSON.stringify(nearProblems)}`);
 
-  console.log('alignment.test.mjs: all 6 assertions passed');
+  // 7. A fixed bottom dock never false-positives against scrolling page text passing behind it.
+  const fixedOverlap = `<!doctype html><html><head><style>${BASE}
+    .row { position: absolute; left: 16px; top: 660px; }
+    nav { position: fixed; left: 0; right: 0; bottom: 0; height: 48px; display: flex; align-items: center; justify-content: center; background: #fff; }
+  </style></head><body>
+    <div class="row">8</div>
+    <nav><button>To-do</button></nav>
+  </body></html>`;
+  const fixedProblems = await check(browser, fixedOverlap);
+  assert.deepEqual(fixedProblems, [], `fixed bar should not compare with scrolling page, got: ${JSON.stringify(fixedProblems)}`);
+
+  console.log('alignment.test.mjs: all 7 assertions passed');
 } finally {
   await browser.close();
 }
