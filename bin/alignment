@@ -1,0 +1,98 @@
+#!/bin/bash
+# Fail a web page that has slightly misaligned fields, rows, or baselines, or a
+# position:sticky element trapped inside overflow:hidden. Reads true first-line
+# typographic baselines in headless Chrome across one or more viewports.
+# Prints one line per problem and exits 1 when there are any.
+#
+# Usage: alignment [options] URL
+#
+# Options:
+#   -s SIZES           Comma-separated WIDTHxHEIGHT (default: 1440x900,390x844)
+#   -w SECONDS         Wait after load (default: 1)
+#   -p PX              Baseline tolerance in px (default: 1.5)
+#   -n PX              Max near-miss drift in px (default: 12)
+#   -v                 Viewport only (skip elements outside initial viewport)
+#   -i SELECTOR        Ignore elements inside SELECTOR
+#   -a USER:PASS       HTTP basic auth
+#   -H 'Name: Value'   Extra request header, repeatable
+#   -C 'name=value'    Cookie for the page's origin, repeatable
+#
+# Examples:
+#   alignment http://localhost:8080/
+#   alignment -s 1440x900,390x844 https://example.com/
+
+set -e
+
+TOOL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+SIZES="1440x900,390x844"; WAIT=1; TOL=1.5; NEAR=12; FULL=1; IGNORE=""; AUTH=""
+HEADERS=(); COOKIES=()
+
+while getopts "s:w:p:n:vi:a:H:C:" opt; do
+  case $opt in
+    s) SIZES="$OPTARG" ;;
+    w) WAIT="$OPTARG" ;;
+    p) TOL="$OPTARG" ;;
+    n) NEAR="$OPTARG" ;;
+    v) FULL=0 ;;
+    i) IGNORE="$OPTARG" ;;
+    a) AUTH="$OPTARG" ;;
+    H) HEADERS+=("$OPTARG") ;;
+    C) COOKIES+=("$OPTARG") ;;
+    *) sed -n '2,23p' "$0" >&2; exit 2 ;;
+  esac
+done
+shift $((OPTIND - 1))
+URL="$1"
+[ -n "$URL" ] || { sed -n '2,23p' "$0" >&2; exit 2; }
+
+. "$TOOL_DIR/lib/chrome.sh"
+resolve_chrome || exit 1
+
+export AL_URL="$URL" AL_SIZES="$SIZES" AL_WAIT="$WAIT" AL_TOL="$TOL" AL_NEAR="$NEAR"
+export AL_FULL="$FULL" AL_IGNORE="$IGNORE" AL_AUTH="$AUTH"
+export AL_CHROME="$CHROME_PATH" AL_HEADLESS="$CHROME_HEADLESS_MODE"
+export AL_HEADERS="$(printf '%s\n' "${HEADERS[@]}")" AL_COOKIES="$(printf '%s\n' "${COOKIES[@]}")"
+
+cd "$TOOL_DIR"
+node --input-type=module -e "
+import puppeteer from 'puppeteer';
+import { findAlignmentProblems } from './lib/alignment.mjs';
+const env = process.env;
+const browser = await puppeteer.launch({
+  headless: env.AL_HEADLESS === 'shell' ? 'shell' : true,
+  executablePath: env.AL_CHROME,
+});
+let total = 0;
+try {
+  for (const size of env.AL_SIZES.split(',')) {
+    const [width, height] = size.split('x').map(Number);
+    const phone = height > width && width < 600;
+    const page = await browser.newPage();
+    await page.setViewport({ width, height, hasTouch: phone, isMobile: phone, deviceScaleFactor: phone ? 3 : 2 });
+    if (phone) {
+      await page.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1');
+    }
+    if (env.AL_AUTH) { const [username, ...rest] = env.AL_AUTH.split(':'); await page.authenticate({ username, password: rest.join(':') }); }
+    const headers = Object.fromEntries(env.AL_HEADERS.split('\n').filter(Boolean).map(h => { const i = h.indexOf(':'); return [h.slice(0, i).trim(), h.slice(i + 1).trim()]; }));
+    if (Object.keys(headers).length) await page.setExtraHTTPHeaders(headers);
+    const cookies = env.AL_COOKIES.split('\n').filter(Boolean).map(c => { const i = c.indexOf('='); return { name: c.slice(0, i), value: c.slice(i + 1), url: env.AL_URL }; });
+    if (cookies.length) await page.setCookie(...cookies);
+    await page.goto(env.AL_URL, { waitUntil: 'networkidle2', timeout: 30000 }).catch(() => {});
+    await page.evaluate(() => document.fonts.ready);
+    await new Promise(r => setTimeout(r, Number(env.AL_WAIT) * 1000));
+    const problems = await page.evaluate(findAlignmentProblems, {
+      tolerance: Number(env.AL_TOL),
+      maxNearMiss: Number(env.AL_NEAR),
+      fullPage: env.AL_FULL === '1',
+      ignoreSelector: env.AL_IGNORE,
+    });
+    for (const p of problems) console.log(size + ': ' + p);
+    total += problems.length;
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
+if (total) console.error(total + ' alignment problem' + (total === 1 ? '' : 's') + ' on ' + env.AL_URL);
+process.exit(total ? 1 : 0);
+"
