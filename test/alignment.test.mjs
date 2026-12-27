@@ -113,7 +113,23 @@ try {
   const fixedProblems = await check(browser, fixedOverlap);
   assert.deepEqual(fixedProblems, [], `fixed bar should not compare with scrolling page, got: ${JSON.stringify(fixedProblems)}`);
 
-  console.log('alignment.test.mjs: all 7 assertions passed');
+  // 8. Sideways vertical-rl text beside horizontal grid cells never false-positives horizontal baselines.
+  const verticalRail = `<!doctype html><html><head><style>${BASE}
+    .grid { display: grid; grid-template-columns: 44px 44px 180px; gap: 0 8px; }
+    .date { grid-column: 1; padding: 12px 0; }
+    .rail { grid-column: 2; padding: 12px 0; writing-mode: vertical-rl; }
+    .plan { grid-column: 3; padding: 12px 0; }
+  </style></head><body>
+    <div class="grid">
+      <div class="date" style="grid-row:1/span 4">18 M</div>
+      <div class="rail" style="grid-row:1/span 4">Zurich</div>
+      <div class="plan" style="grid-row:1/span 2">Dupixent pen</div>
+    </div>
+  </body></html>`;
+  const vertProblems = await check(browser, verticalRail);
+  assert.deepEqual(vertProblems, [], `vertical-rl rail should not compare against horizontal baseline, got: ${JSON.stringify(vertProblems)}`);
+
+  console.log('alignment.test.mjs: all 8 assertions passed');
 } finally {
   await browser.close();
 }
