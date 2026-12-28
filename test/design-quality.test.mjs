@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import puppeteer from 'puppeteer';
+import { CHROME_LAUNCH_ARGS } from '../lib/chrome.mjs';
 import { evaluateDesignQuality } from '../lib/design-quality.mjs';
 
 const chromePath = execFileSync(
@@ -378,7 +379,7 @@ const CONTROLS = [
   },
 ];
 
-const browser = await puppeteer.launch({ headless: true, executablePath: chromePath });
+const browser = await puppeteer.launch({ headless: 'shell', executablePath: chromePath, args: CHROME_LAUNCH_ARGS });
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });

@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import puppeteer from 'puppeteer';
+import { CHROME_LAUNCH_ARGS } from '../lib/chrome.mjs';
 import { findAlignmentProblems } from '../lib/alignment.mjs';
 
 const chromePath = execFileSync(
@@ -32,7 +33,7 @@ async function check(browser, html, opts = {}) {
   return res;
 }
 
-const browser = await puppeteer.launch({ headless: 'shell', executablePath: chromePath });
+const browser = await puppeteer.launch({ headless: 'shell', executablePath: chromePath, args: CHROME_LAUNCH_ARGS });
 try {
   // 1. Clean reference: grid with mixed font sizes (date + small weekday), wrapped 2-line event,
   //    sticky-inside-overflow:clip, and aligned flex toolbar -> 0 problems.

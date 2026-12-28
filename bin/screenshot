@@ -81,10 +81,12 @@ fi
 cd "$TOOL_DIR"
 node --input-type=module -e "
 import puppeteer from 'puppeteer';
+import { CHROME_LAUNCH_ARGS } from './lib/chrome.mjs';
 
 const browser = await puppeteer.launch({
   headless: $CHROME_HEADLESS_JS,
   executablePath: '$CHROME_PATH',
+  args: CHROME_LAUNCH_ARGS,
 });
 try {
   const page = await browser.newPage();

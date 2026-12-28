@@ -66,10 +66,12 @@ export PAGEEVAL_TOUCH="$TOUCH"
 cd "$TOOL_DIR"
 node --input-type=module -e "
 import puppeteer from 'puppeteer';
+import { CHROME_LAUNCH_ARGS } from './lib/chrome.mjs';
 
 const browser = await puppeteer.launch({
   headless: process.env.PAGEEVAL_HEADLESS === 'shell' ? 'shell' : true,
   executablePath: process.env.PAGEEVAL_CHROME,
+  args: CHROME_LAUNCH_ARGS,
 });
 try {
   const page = await browser.newPage();

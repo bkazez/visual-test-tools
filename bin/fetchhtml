@@ -52,12 +52,13 @@ cd "$TOOL_DIR"
 node --input-type=module -e "
 import puppeteer from 'puppeteer-extra';
 import Stealth from 'puppeteer-extra-plugin-stealth';
+import { CHROME_LAUNCH_ARGS } from './lib/chrome.mjs';
 puppeteer.use(Stealth());
 
 const browser = await puppeteer.launch({
   headless: ${HEADLESS},
   userDataDir: process.env.HOME + '/.cache/fetchhtml-profile',
-  args: ['--window-size=1400,1000'],
+  args: [...CHROME_LAUNCH_ARGS, '--window-size=1400,1000'],
 });
 try {
   const page = await browser.newPage();

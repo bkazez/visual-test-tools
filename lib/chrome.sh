@@ -18,6 +18,7 @@
 #   CHROME_HEADLESS_MODE 'shell' (chrome-headless-shell) or 'full' (Chrome for Testing)
 #   CHROME_HEADLESS_JS   JS literal for puppeteer launch { headless: ... }
 #                        ('shell' for the shell binary, true for full Chrome)
+#   CHROME_NO_USB_FLAG   flag preventing macOS AppleUSBHostDeviceUserClient probing
 resolve_chrome() {
   local arch shell_dir="$HOME/.cache/puppeteer/chrome-headless-shell" chrome_dir="$HOME/.cache/puppeteer/chrome" v
   if [ "$(uname -m)" = "arm64" ]; then arch="mac-arm64"; else arch="mac-x64"; fi
@@ -25,6 +26,7 @@ resolve_chrome() {
   CHROME_PATH=""
   CHROME_HEADLESS_MODE="full"
   CHROME_HEADLESS_JS="true"
+  CHROME_NO_USB_FLAG="--disable-features=WebUSB,WebHID,UsbDeviceDetection"
 
   # grep '^mac': the cache holds the downloaded .zip beside the unpacked build
   # directory, and an unfiltered `ls | tail -1` can select the archive, which

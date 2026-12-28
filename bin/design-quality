@@ -59,11 +59,13 @@ export DQ_HEADERS="$(printf '%s\n' "${HEADERS[@]}")" DQ_COOKIES="$(printf '%s\n'
 cd "$TOOL_DIR"
 node --input-type=module -e "
 import puppeteer from 'puppeteer';
+import { CHROME_LAUNCH_ARGS } from './lib/chrome.mjs';
 import { evaluateDesignQuality } from './lib/design-quality.mjs';
 const env = process.env;
 const browser = await puppeteer.launch({
   headless: env.DQ_HEADLESS === 'shell' ? 'shell' : true,
   executablePath: env.DQ_CHROME,
+  args: CHROME_LAUNCH_ARGS,
 });
 let exitCode = 0;
 try {

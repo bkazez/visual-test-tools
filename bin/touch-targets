@@ -51,11 +51,13 @@ export TT_HEADERS="$(printf '%s\n' "${HEADERS[@]}")" TT_COOKIES="$(printf '%s\n'
 cd "$TOOL_DIR"
 node --input-type=module -e "
 import puppeteer from 'puppeteer';
+import { CHROME_LAUNCH_ARGS } from './lib/chrome.mjs';
 import { findProblems } from './lib/touch-targets.mjs';
 const env = process.env;
 const browser = await puppeteer.launch({
   headless: env.TT_HEADLESS === 'shell' ? 'shell' : true,
   executablePath: env.TT_CHROME,
+  args: CHROME_LAUNCH_ARGS,
 });
 let failed = false;
 try {
