@@ -68,6 +68,9 @@ if [ "${SIMULATOR:-}" != 1 ]; then
     case "$app" in *-Runner.app) continue ;; esac
     bundle="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
     xcrun devicectl device uninstall app --device "$DEVICE" "$bundle" >/dev/null 2>&1 || true
+    # Re-install before test-without-building starts screen capture so SpringBoard's
+    # Home Screen "Installing..." progress icon never pollutes demo videos or app-smoothness.
+    xcrun devicectl device install app --device "$DEVICE" "$app" >/dev/null
   done
 fi
 
