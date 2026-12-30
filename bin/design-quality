@@ -14,6 +14,8 @@
 #   -e JS              JavaScript snippet to run before measuring (e.g. switch tab)
 #   -i SELECTOR        Extra CSS selector to ignore (mockup chrome auto-ignored)
 #   -m SCORE           Fail (exit 1) if score is BELOW SCORE (min bar)
+#   --max-font-sizes N Fail (exit 1) if more than N distinct computed font sizes are used,
+#                      listing each offending size and its selectors (e.g. 2)
 #   -j                 Output raw JSON
 #   -a USER:PASS       HTTP basic auth
 #   -H 'Name: Value'   Extra request header, repeatable
@@ -27,9 +29,12 @@ set -e
 
 TOOL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 WIDTH=1440; HEIGHT=900; FULL=0; WAIT=0.5; EVAL_JS=""; IGNORE=""; MIN_SCORE=""; JSON=0; AUTH=""
-HEADERS=(); COOKIES=()
+HEADERS=(); COOKIES=(); MAX_FONTS=""
+# translate the one long option into getopts-friendly -z
+ARGS=(); while [ $# -gt 0 ]; do case "$1" in --max-font-sizes) ARGS+=(-z "$2"); shift 2 ;; --max-font-sizes=*) ARGS+=(-z "${1#*=}"); shift ;; *) ARGS+=("$1"); shift ;; esac; done
+set -- "${ARGS[@]}"
 
-while getopts "s:fw:e:i:m:ja:H:C:" opt; do
+while getopts "s:fw:e:i:m:z:ja:H:C:" opt; do
   case $opt in
     s) IFS='x' read -r WIDTH HEIGHT <<< "$OPTARG" ;;
     f) FULL=1 ;;
@@ -37,22 +42,23 @@ while getopts "s:fw:e:i:m:ja:H:C:" opt; do
     e) EVAL_JS="$OPTARG" ;;
     i) IGNORE="$OPTARG" ;;
     m) MIN_SCORE="$OPTARG" ;;
+    z) MAX_FONTS="$OPTARG" ;;
     j) JSON=1 ;;
     a) AUTH="$OPTARG" ;;
     H) HEADERS+=("$OPTARG") ;;
     C) COOKIES+=("$OPTARG") ;;
-    *) sed -n '2,24p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,26p' "$0" >&2; exit 2 ;;
   esac
 done
 shift $((OPTIND - 1))
 URL="$1"
-[ -n "$URL" ] || { sed -n '2,24p' "$0" >&2; exit 2; }
+[ -n "$URL" ] || { sed -n '2,26p' "$0" >&2; exit 2; }
 
 . "$TOOL_DIR/lib/chrome.sh"
 resolve_chrome || exit 1
 
 export DQ_URL="$URL" DQ_WIDTH="$WIDTH" DQ_HEIGHT="$HEIGHT" DQ_FULL="$FULL" DQ_WAIT="$WAIT"
-export DQ_EVAL="$EVAL_JS" DQ_IGNORE="$IGNORE" DQ_MIN="$MIN_SCORE" DQ_JSON="$JSON" DQ_AUTH="$AUTH"
+export DQ_EVAL="$EVAL_JS" DQ_IGNORE="$IGNORE" DQ_MIN="$MIN_SCORE" DQ_MAXFONTS="$MAX_FONTS" DQ_JSON="$JSON" DQ_AUTH="$AUTH"
 export DQ_CHROME="$CHROME_PATH" DQ_HEADLESS="$CHROME_HEADLESS_MODE"
 export DQ_HEADERS="$(printf '%s\n' "${HEADERS[@]}")" DQ_COOKIES="$(printf '%s\n' "${COOKIES[@]}")"
 
@@ -60,7 +66,7 @@ cd "$TOOL_DIR"
 node --input-type=module -e "
 import puppeteer from 'puppeteer';
 import { CHROME_LAUNCH_ARGS } from './lib/chrome.mjs';
-import { evaluateDesignQuality } from './lib/design-quality.mjs';
+import { evaluateDesignQuality, checkMaxFontSizes } from './lib/design-quality.mjs';
 const env = process.env;
 const browser = await puppeteer.launch({
   headless: env.DQ_HEADLESS === 'shell' ? 'shell' : true,
@@ -121,6 +127,13 @@ try {
     show('Touch issues', o.touchIssues);
     show('Controls touching viewport edge', o.edgeIssues);
     show('Contrast issues', o.contrastIssues);
+  }
+  if (env.DQ_MAXFONTS) {
+    const fc = checkMaxFontSizes(res.metrics.fontSizeUsage, Number(env.DQ_MAXFONTS));
+    if (!fc.ok) {
+      console.error(fc.lines.join('\\n'));
+      exitCode = 1;
+    }
   }
   if (env.DQ_MIN && res.score < Number(env.DQ_MIN)) {
     console.error(\`Score \${res.score} is below minimum \${env.DQ_MIN}\`);

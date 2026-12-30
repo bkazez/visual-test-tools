@@ -23,6 +23,13 @@ resolve_chrome() {
   local arch shell_dir="$HOME/.cache/puppeteer/chrome-headless-shell" chrome_dir="$HOME/.cache/puppeteer/chrome" v
   if [ "$(uname -m)" = "arm64" ]; then arch="mac-arm64"; else arch="mac-x64"; fi
 
+  # Explicit override (e.g. Linux CI): a preset executable CHROME_PATH is used as chrome-headless-shell.
+  if [ -n "${CHROME_PATH:-}" ] && [ -x "$CHROME_PATH" ]; then
+    CHROME_HEADLESS_MODE="shell"; CHROME_HEADLESS_JS="'shell'"
+    CHROME_NO_USB_FLAG="--disable-features=WebUSB,WebHID,UsbDeviceDetection"
+    return 0
+  fi
+
   CHROME_PATH=""
   CHROME_HEADLESS_MODE="full"
   CHROME_HEADLESS_JS="true"
