@@ -37,17 +37,16 @@ URL="$1"
 resolve_chrome || exit 1
 
 export BE_URL="$URL" BE_WIDTH="$WIDTH" BE_HEIGHT="$HEIGHT" BE_WAIT="$WAIT"
-export BE_CHROME="$CHROME_PATH" BE_HEADLESS="$CHROME_HEADLESS_MODE"
 export BE_COOKIES="$(printf '%s\n' "${COOKIES[@]}")"
 
 cd "$TOOL_DIR"
 node --input-type=module -e "
 import puppeteer from 'puppeteer';
-import { CHROME_LAUNCH_ARGS } from './lib/chrome.mjs';
+import { launchChrome } from './lib/chrome.mjs';
 import { blockerSelectors, applyHidingRules, findBlocked } from './lib/blockers.mjs';
 const env = process.env;
 const selectors = await blockerSelectors();
-const browser = await puppeteer.launch({ headless: env.BE_HEADLESS === 'shell' ? 'shell' : true, executablePath: env.BE_CHROME, args: CHROME_LAUNCH_ARGS });
+const browser = await launchChrome(puppeteer);
 let failed = false;
 try {
   const page = await browser.newPage();

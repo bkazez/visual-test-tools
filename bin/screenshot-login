@@ -63,8 +63,8 @@ resolve_chrome || exit 1
 cd "$TOOL_DIR"
 node --input-type=module -e "
 import puppeteer from 'puppeteer';
-import { CHROME_LAUNCH_ARGS } from './lib/chrome.mjs';
-const browser = await puppeteer.launch({ headless: $CHROME_HEADLESS_JS, executablePath: '$CHROME_PATH', args: CHROME_LAUNCH_ARGS });
+import { launchChrome } from './lib/chrome.mjs';
+const browser = await launchChrome(puppeteer);
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: $VIEWPORT_WIDTH, height: $VIEWPORT_HEIGHT });

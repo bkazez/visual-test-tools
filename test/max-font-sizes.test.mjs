@@ -1,11 +1,11 @@
 // --max-font-sizes gate: must pass a 2-size page and fail (listing sizes + selectors) a 3-size page.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { writeFileSync, mkdtempSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer';
-import { CHROME_LAUNCH_ARGS } from '../lib/chrome.mjs';
+import { launchChrome, resolveChrome } from '../lib/chrome.mjs';
 import { evaluateDesignQuality, checkMaxFontSizes } from '../lib/design-quality.mjs';
 
 // Pure gate, both directions.
@@ -17,8 +17,8 @@ assert.ok(pure.lines[0].includes('12px, 14px, 19px') && pure.lines.some((l) => l
 const page2 = '<!doctype html><style>button,input{font:inherit}</style><body style="font:14px sans-serif"><p>Body</p><small style="font-size:12px">Small</small><button>Go</button><input value="x"></body>';
 const page3 = page2.replace('</body>', '<h1 style="font-size:19px" class="big">Third</h1></body>');
 
-const chromePath = process.env.CHROME_PATH || execFileSync('bash', ['-c', '. ./lib/chrome.sh && resolve_chrome && echo "$CHROME_PATH"'], { encoding: 'utf8' }).trim();
-const browser = await puppeteer.launch({ headless: 'shell', executablePath: chromePath, args: CHROME_LAUNCH_ARGS });
+resolveChrome();
+const browser = await launchChrome(puppeteer);
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1440, height: 900 });
@@ -38,13 +38,15 @@ try {
 }
 
 // CLI end to end: exit 0 on 2 sizes, exit 1 naming the third on 3 sizes.
-const dir = mkdtempSync(join(tmpdir(), 'mfs-'));
+// A confined Chrome reads files only under CHROME_PROFILE_BASE's kind of folder.
+const dir = mkdtempSync(join(process.env.CHROME_PROFILE_BASE || tmpdir(), 'mfs-'));
 const run = (html, n) => {
   const f = join(dir, `p${n}.html`);
   writeFileSync(f, html);
   return spawnSync('bin/design-quality', ['--max-font-sizes', '2', '-w', '0', `file://${f}`], { encoding: 'utf8' });
 };
 const ok = run(page2, 2), bad = run(page3, 3);
+rmSync(dir, { recursive: true, force: true });
 assert.equal(ok.status, 0, ok.stderr);
 assert.equal(bad.status, 1, 'CLI must exit non-zero on 3 font sizes');
 assert.ok(bad.stderr.includes('19px') && bad.stderr.includes('h1.big'), bad.stderr);

@@ -3,16 +3,10 @@
 // and the clean Bauhaus reference MUST score >= 94 overall with >= 88 on every dimension.
 
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import puppeteer from 'puppeteer';
-import { CHROME_LAUNCH_ARGS } from '../lib/chrome.mjs';
+import { launchChrome, resolveChrome } from '../lib/chrome.mjs';
 import { evaluateDesignQuality } from '../lib/design-quality.mjs';
 
-const chromePath = execFileSync(
-  'bash',
-  ['-c', '. ./lib/chrome.sh && resolve_chrome && echo "$CHROME_PATH"'],
-  { encoding: 'utf8' },
-).trim();
 
 const BASE_CSS = `
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -379,7 +373,8 @@ const CONTROLS = [
   },
 ];
 
-const browser = await puppeteer.launch({ headless: 'shell', executablePath: chromePath, args: CHROME_LAUNCH_ARGS });
+resolveChrome();
+const browser = await launchChrome(puppeteer);
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });

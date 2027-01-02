@@ -44,7 +44,6 @@ esac
 # Resolve the headless browser (prefers chrome-headless-shell; see lib/chrome.sh)
 . "$TOOL_DIR/lib/chrome.sh"
 resolve_chrome || exit 1
-export CHROME_PATH CHROME_HEADLESS_MODE
 
 cd "$TOOL_DIR"
 exec node lib/amazon.mjs "$@"

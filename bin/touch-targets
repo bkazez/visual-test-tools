@@ -45,20 +45,16 @@ URL="$1"
 resolve_chrome || exit 1
 
 export TT_URL="$URL" TT_WIDTH="$WIDTH" TT_HEIGHT="$HEIGHT" TT_WAIT="$WAIT" TT_AUTH="$AUTH"
-export TT_MIN_SIZE="$MIN_SIZE" TT_MIN_GAP="$MIN_GAP" TT_CHROME="$CHROME_PATH" TT_HEADLESS="$CHROME_HEADLESS_MODE"
+export TT_MIN_SIZE="$MIN_SIZE" TT_MIN_GAP="$MIN_GAP"
 export TT_HEADERS="$(printf '%s\n' "${HEADERS[@]}")" TT_COOKIES="$(printf '%s\n' "${COOKIES[@]}")"
 
 cd "$TOOL_DIR"
 node --input-type=module -e "
 import puppeteer from 'puppeteer';
-import { CHROME_LAUNCH_ARGS } from './lib/chrome.mjs';
+import { launchChrome } from './lib/chrome.mjs';
 import { findProblems } from './lib/touch-targets.mjs';
 const env = process.env;
-const browser = await puppeteer.launch({
-  headless: env.TT_HEADLESS === 'shell' ? 'shell' : true,
-  executablePath: env.TT_CHROME,
-  args: CHROME_LAUNCH_ARGS,
-});
+const browser = await launchChrome(puppeteer);
 let failed = false;
 try {
   const page = await browser.newPage();

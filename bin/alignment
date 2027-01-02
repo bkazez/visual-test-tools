@@ -50,20 +50,16 @@ resolve_chrome || exit 1
 
 export AL_URL="$URL" AL_SIZES="$SIZES" AL_WAIT="$WAIT" AL_TOL="$TOL" AL_NEAR="$NEAR"
 export AL_FULL="$FULL" AL_IGNORE="$IGNORE" AL_AUTH="$AUTH"
-export AL_CHROME="$CHROME_PATH" AL_HEADLESS="$CHROME_HEADLESS_MODE"
+export
 export AL_HEADERS="$(printf '%s\n' "${HEADERS[@]}")" AL_COOKIES="$(printf '%s\n' "${COOKIES[@]}")"
 
 cd "$TOOL_DIR"
 node --input-type=module -e "
 import puppeteer from 'puppeteer';
-import { CHROME_LAUNCH_ARGS } from './lib/chrome.mjs';
+import { launchChrome } from './lib/chrome.mjs';
 import { findAlignmentProblems } from './lib/alignment.mjs';
 const env = process.env;
-const browser = await puppeteer.launch({
-  headless: env.AL_HEADLESS === 'shell' ? 'shell' : true,
-  executablePath: env.AL_CHROME,
-  args: CHROME_LAUNCH_ARGS,
-});
+const browser = await launchChrome(puppeteer);
 let total = 0;
 try {
   for (const size of env.AL_SIZES.split(',')) {

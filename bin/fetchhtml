@@ -37,7 +37,7 @@ shift $((OPTIND - 1))
 
 TARGET_URL="${1:?URL required}"
 
-HEADLESS=false
+HEADFUL="headless: false,"
 if [ "$(hostname -s)" != homebase ]; then
   set +e
   ssh -o BatchMode=yes -o ConnectTimeout=5 homebase "~/bin/fetchhtml $(printf '%q ' -s "$SELECTOR" -w "$WAIT_SECONDS" $($RAW_HTML && echo -r) "$TARGET_URL")"
@@ -45,20 +45,22 @@ if [ "$(hostname -s)" != homebase ]; then
   set -e
   [ "$status" -ne 255 ] && exit "$status"
   echo "fetchhtml: homebase unreachable, fetching here headless" >&2
-  HEADLESS="'shell'"
+  HEADFUL=""
+  . "$TOOL_DIR/lib/chrome.sh"
+  resolve_chrome || exit 1
 fi
 
 cd "$TOOL_DIR"
 node --input-type=module -e "
 import puppeteer from 'puppeteer-extra';
 import Stealth from 'puppeteer-extra-plugin-stealth';
-import { CHROME_LAUNCH_ARGS } from './lib/chrome.mjs';
+import { launchChrome } from './lib/chrome.mjs';
 puppeteer.use(Stealth());
 
-const browser = await puppeteer.launch({
-  headless: ${HEADLESS},
-  userDataDir: process.env.HOME + '/.cache/fetchhtml-profile',
-  args: [...CHROME_LAUNCH_ARGS, '--window-size=1400,1000'],
+const browser = await launchChrome(puppeteer, {
+  ${HEADFUL}
+  profile: 'fetchhtml',
+  args: ['--window-size=1400,1000'],
 });
 try {
   const page = await browser.newPage();

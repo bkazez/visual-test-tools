@@ -59,20 +59,16 @@ resolve_chrome || exit 1
 
 export DQ_URL="$URL" DQ_WIDTH="$WIDTH" DQ_HEIGHT="$HEIGHT" DQ_FULL="$FULL" DQ_WAIT="$WAIT"
 export DQ_EVAL="$EVAL_JS" DQ_IGNORE="$IGNORE" DQ_MIN="$MIN_SCORE" DQ_MAXFONTS="$MAX_FONTS" DQ_JSON="$JSON" DQ_AUTH="$AUTH"
-export DQ_CHROME="$CHROME_PATH" DQ_HEADLESS="$CHROME_HEADLESS_MODE"
+export
 export DQ_HEADERS="$(printf '%s\n' "${HEADERS[@]}")" DQ_COOKIES="$(printf '%s\n' "${COOKIES[@]}")"
 
 cd "$TOOL_DIR"
 node --input-type=module -e "
 import puppeteer from 'puppeteer';
-import { CHROME_LAUNCH_ARGS } from './lib/chrome.mjs';
+import { launchChrome } from './lib/chrome.mjs';
 import { evaluateDesignQuality, checkMaxFontSizes } from './lib/design-quality.mjs';
 const env = process.env;
-const browser = await puppeteer.launch({
-  headless: env.DQ_HEADLESS === 'shell' ? 'shell' : true,
-  executablePath: env.DQ_CHROME,
-  args: CHROME_LAUNCH_ARGS,
-});
+const browser = await launchChrome(puppeteer);
 let exitCode = 0;
 try {
   const page = await browser.newPage();
