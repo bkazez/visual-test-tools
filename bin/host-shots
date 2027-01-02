@@ -7,7 +7,7 @@
 #   host-shots "$UDID" "$DIR" primary-1 &     # inner display; primary is the outer
 #   xcodebuild test ...; kill $!
 #
-# Run it inside the same `simq run` as the test.
+# Run it inside the same `stile run` as the test.
 set -euo pipefail
 [ $# -eq 3 ] || { sed -n '2,10p' "$0" >&2; exit 2; }
 UDID="$1"; DIR="$2"; DISPLAY_NAME="$3"

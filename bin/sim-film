@@ -20,7 +20,7 @@
 # Once the recording is rolling, the epoch it began at is in FILM_MARK.rolling,
 # for a test that plays a storyboard against it (Filming's playFilm). Whatever
 # the test writes to FILM_MARK.log is kept beside the film as OUT.log.
-# Wrap it in simq: `simq run -- sim-film ...`.
+# Wrap it in stile: `stile run -- sim-film ...`.
 set -euo pipefail
 [ $# -eq 5 ] || { sed -n '2,22p' "$0" >&2; exit 2; }
 project="$1"; scheme="$2"; test_id="$3"; device="$4"; out="$5"

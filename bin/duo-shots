@@ -7,7 +7,7 @@
 #
 # The app is relaunched after each fold, so it lays out from scratch on that
 # display; SETTLE (seconds, default 20) is how long it gets before the picture.
-# Run it inside `simq run`, like anything else that drives a simulator.
+# Run it inside `stile run`, like anything else that drives a simulator.
 set -euo pipefail
 [ $# -ge 3 ] || { sed -n '2,10p' "$0" >&2; exit 2; }
 UDID="$1"; BUNDLE="$2"; OUT="$3"; shift 3
